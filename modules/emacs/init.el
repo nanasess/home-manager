@@ -495,6 +495,17 @@ WSL の非 pgtk 構成に読み込まれても無害。"
   ;; editor
   (setenv "EDITOR" "emacsclient"))
 
+;; EasyPG (*.gpg の透過的な復号) のパスフレーズをミニバッファで受け取る。
+;; gpg-agent の pinentry は pinentry-tty (modules/wsl/default.nix) で、GUI の Emacs から
+;; 呼ぶと入力端末が無く即失敗し `Decryption failed' になる。loopback には gpg-agent 側の
+;; allow-loopback-pinentry が要る (設定済み)。dotfiles 時代は Mew の mew-config.el が
+;; 起動時に epa-pinentry-mode を設定していたが、Mew の撤去 (2026-04) で一緒に消えていた。
+(use-package epg
+  :ensure nil
+  :defer t
+  :custom
+  (epg-pinentry-mode 'loopback))
+
 (use-package view
   :ensure nil
   :custom
