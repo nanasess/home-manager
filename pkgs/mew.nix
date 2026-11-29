@@ -24,13 +24,13 @@ let
 in
 stdenv.mkDerivation rec {
   pname = "mew-bin";
-  version = "7.1rc1-unstable-2026-11-26";
+  version = "7.1rc1-unstable-2026-11-29";
 
   src = fetchFromGitHub {
     owner = "nanasess";
     repo = "Mew";
-    rev = "6cb1ed98916bb5b93d1a0918a83e54d14ed6bf61";
-    hash = "sha256-TS7X1ECkDLg+Sp/nPbvmu0AYIueqf4Fs1v/ad47jjZQ=";
+    rev = "d18ef3cd05106e9fe77b0db43caa59772bfbbd9a";
+    hash = "sha256-UR7Re1utPxHiQqrAWLMvWkUCUoXMpoQ4PkPkRU648bM=";
   };
 
   # bin/ は独立した configure (autoconf 生成済み) を持つのでそこだけビルドする。
