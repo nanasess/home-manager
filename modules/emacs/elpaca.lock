@@ -476,7 +476,7 @@
                 ("elisp/*.el" "etc" "info/*.info*") :source
                 "elpaca-menu-lock-file" :id mew :host github :type git
                 :protocol https :inherit t :depth treeless :ref
-                "6cb1ed98916bb5b93d1a0918a83e54d14ed6bf61"))
+                "b46f734407c3236207dfe25f98b3ac0be3f6d14e"))
  (migemo :source "elpaca-menu-lock-file" :recipe
          (:package "migemo" :repo "emacs-jp/migemo" :fetcher github
                    :files

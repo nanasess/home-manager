@@ -234,20 +234,28 @@ Summary で `C-c C-e` (`mew-summary-execute-external`) を押すと xwidget-webk
 この機能は上流 PR [#376](https://github.com/kazu-yamamoto/Mew/pull/376) (Issue #368) で入れたもので、
 マージされるまでは fork に固定している (下記「fork への一時固定」)。
 
-- **表示先**: xwidgets 付きの Emacs がグラフィカルなフレームで動いていれば、Message ウィンドウに
-  xwidget-webkit を出す (Summary は選択されたまま)。そうでなければ `mew-prog-text/html-ext` の
-  外部ブラウザ。`mew-html-ext-use-xwidget` を nil にすると常に外部ブラウザ。
+- **表示先**: `mew-html-ext-use-xwidget` を t にしている (init.el の `:custom`。上流の既定は nil) ので、
+  xwidgets 付きの Emacs がグラフィカルなフレームで動いていれば xwidget-webkit で開く。Message ウィンドウが
+  あればそこ、無ければ別のウィンドウに出し、Summary は選択されたまま。そうでなければ
+  `mew-prog-text/html-ext` の外部ブラウザ。xwidget で開いた後も `n` / `p` で次・前のメッセージに進める。
 - **無害化** (`mew-html-ext-sanitize`、既定 t。外部ブラウザでも同じ): メール中の `<meta>` をタグ名ごと
   `<basefont>` に変えて無効にし (meta refresh 対策。属性値は `&#114;efresh` と文字参照で書けるので
-  属性は見ない)、`<!DOCTYPE>` の後に UTF-8 の宣言と Content-Security-Policy を置いて UTF-8 で書き出す。
+  属性は見ない)、外部リソースを許さないときは `<link>` も同じく無効にする (`<link rel="preconnect">` は
+  CSP の対象外で、受信者ごとのホスト名への TCP 接続で開封が伝わる。`x-dns-prefetch-control` は
+  dns-prefetch にしか効かない)。そのうえで `<!DOCTYPE>` の後に UTF-8 の宣言と Content-Security-Policy を置き、
+  UTF-8 で書き出す。
   一時ファイルは Mew の `mew-temp-dir` (mode 700、Emacs 終了時に削除) に置かれる。
 
-  | | 既定 (`C-c C-e`) | 信頼するメール (`C-c w` = `mew-summary-execute-external-remote`) |
+  | | 既定 (`C-c C-e`) | 信頼するメール (`C-u C-u C-c C-e`) |
   |---|---|---|
   | スクリプト (インライン含む) | 止める | 止める |
   | 画像 | `data:` のみ (`mew-html-blocked-images` が nil なら http / https も) | `data:` / https / http |
   | CSS / フォント | インライン / `data:` のみ | https も読み込む |
   | フォーム送信・`<base>` | 止める | 止める |
+  | `<link>` | 無効化 | そのまま |
+
+  CSP では正規表現を表せないので、`mew-html-blocked-images` が nil 以外なら正規表現にかかわらず外部画像は
+  すべて止まる。`C-u C-u` は HTML パートでだけ効き、それ以外のパートでは `C-u` (コマンドを指定して開く) と同じ。
 
   WebKitGTK が file:// の meta CSP を守ることは、ローカルの HTTP サーバにアクセスが来ないこと
   (許可したときだけ `GET` が届く) と `document.title` を書き換える `<script>` が動かないことで確認した。
@@ -257,7 +265,7 @@ Summary で `C-c C-e` (`mew-summary-execute-external`) を押すと xwidget-webk
 - **外部リソースを許すリスク**: 画像 / CSS の取得は送信者に「開封した・いつ・どの IP から・どの
   ブラウザで」を伝える (ウェブビーコン)。CSS だけでも `background-image` や `@font-face` で同じことが
   できるので、画像を止めて CSS を許しても防げない。また画像・フォントのデコーダは WebKit の攻撃面に
-  なる。許可は From を見て自動で行わず、メールごとに `C-c w` で決める (From は偽装でき、
+  なる。許可は From を見て自動で行わず、メールごとに `C-u C-u C-c C-e` で決める (From は偽装でき、
   信頼できる相手からの転送や引用にも第三者の HTML が含まれる)。ただし `mew-html-blocked-images` を
   nil にしている場合は、`C-c C-e` でも外部画像を取得する (shr 表示と同じ方針)。この設定ではメールごとの
   判断は CSS / フォントにしか効かず、画像による開封通知は防げない。

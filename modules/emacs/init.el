@@ -1744,10 +1744,11 @@ Emacs の起動 (daemon を含む) から `my/mew-auto-update-initial-delay' 秒
          :map mew-draft-mode-map
          ("M-<down-mouse-1>" . mew-browse-url-at-mouse)
          :map mew-summary-mode-map
-         ("C-c RET" . my/mew-browse-url-open-gmail)
-         ;; C-c C-e は外部リソースを読まない。信頼するメールだけこちらで読み込む
-         ("C-c w" . mew-summary-execute-external-remote))
+         ("C-c RET" . my/mew-browse-url-open-gmail))
   :custom
+  ;; C-c C-e で HTML パートを xwidget-webkit で開く (上流の既定は nil = 外部ブラウザ)。
+  ;; 外部リソースは読まない。信頼するメールだけ C-u C-u C-c C-e で読み込む (docs/mew.md)
+  (mew-html-ext-use-xwidget t)
   ;; アカウントは Gmail 1 本なので default ケースだけ。秘密情報 (oauth2-client-id /
   ;; oauth2-client-secret) はここには書かず my/mew-setup-oauth2 が入れる。
   ;; oauth2-redirect-url は Google Cloud 側の OAuth クライアント (デスクトップ アプリ) の
