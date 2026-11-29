@@ -29,8 +29,8 @@ stdenv.mkDerivation rec {
   src = fetchFromGitHub {
     owner = "nanasess";
     repo = "Mew";
-    rev = "d18ef3cd05106e9fe77b0db43caa59772bfbbd9a";
-    hash = "sha256-UR7Re1utPxHiQqrAWLMvWkUCUoXMpoQ4PkPkRU648bM=";
+    rev = "b46f734407c3236207dfe25f98b3ac0be3f6d14e";
+    hash = "sha256-SRDqCsYTbXzB43ZvGgtFy9onES0xR3w3eyQCqyPbE+M=";
   };
 
   # bin/ は独立した configure (autoconf 生成済み) を持つのでそこだけビルドする。
