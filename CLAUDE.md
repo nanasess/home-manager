@@ -98,7 +98,9 @@ modules/
   nixos/
     common.nix         -- NixOS ホスト共通のシステム設定（zsh、nix-ld + Playwright / mise の dotnet (ICU) 用ライブラリ、1Password、Chrome の 1Password 拡張）。unfree 許可は各ホスト
   wsl/
-    default.nix        -- WSL ホスト（Windows 側への noctty / Ghostty 設定・ssh config + conf.d ミラー・UDEV Gothic・mackerel のコピー、op シム、wl-paste shim、gpg-agent、WSLg X11/Wayland）
+    default.nix        -- WSL ホスト（Windows 側への noctty / Ghostty 設定・ssh config + conf.d ミラー・UDEV Gothic・mackerel・AutoHotkey スクリプトのコピー、op シム、wl-paste shim、gpg-agent、WSLg X11/Wayland）
+  autohotkey/
+    keybindings.ahk    -- Windows 全体の Emacs 風キー割り当て (AutoHotkey v2。modules/wsl が Startup フォルダにコピー)
   onedrive.nix         -- OneDrive 設定（systemd ユーザーサービス。全ホスト共通）
   yaskkserv2.nix       -- SKK 辞書サーバ（systemd ユーザーサービス。全ホスト共通）
 pkgs/
@@ -146,6 +148,7 @@ home-manager モジュール内で Nix プロファイルのパスが要ると�
 | ChatGPT デスクトップアプリ | Nix ビルド (`pkgs/chatgpt/`) + `hosts/k-2/configuration.nix` の systemPackages | nixpkgs の `chatgpt` は Darwin 専用。OpenAI 公式 deb (Electron) を dpkg 展開 + autoPatchelf で包む。`latest` URL は中身が変わるので apt pool のバージョン付き URL + SHA256 に固定し、`pkgs/chatgpt/update.sh` が Packages インデックスから `source.nix` を更新。同梱プラグインの `~/.codex/.tmp/` へのコピーが Nix ストアの 555 モードを写して EACCES になるため app.asar を展開 → chmod 挿入 → 再パックしている（詳細は `default.nix` のコメント）。Codex ランタイム (`~/.codex/`) はアプリが自己更新する管理外状態 |
 | キーリマップ (xremap) | Nix (`xremap` gnome variant) + systemd ユーザーサービス (`modules/xremap/`) | Chrome にキーバインド変更機能が無いため evdev/uinput レベルで置換。アプリ判定に GNOME Shell 拡張が要る。`input` グループ / udev ルールのみ root 作業として残る |
 | Bluetooth オーディオ | home-manager (xdg.configFile) + pavucontrol | WirePlumber の HFP 自動切替を無効化し、A2DP (ステレオ) / HFP (マイク) は pavucontrol で手動切替。プロファイルの記憶 (`~/.local/state/wireplumber/`) はランタイム状態のため管理外 |
+| Windows の Emacs 風キー割り当て (WSL) | AutoHotkey v2 (`modules/autohotkey/keybindings.ahk`、`modules/wsl` の activation で Startup フォルダにコピー) | PowerToys Keyboard Manager はアプリの除外が書けず、WSLg (`msrdc.exe`) やターミナルの Emacs に C-e が `<end>` として届いていた。AHK は `#HotIf` で Linux 側のウィンドウを除外できる。AHK 本体のインストールと PowerToys Keyboard Manager の無効化は Windows 側の手作業 (`docs/autohotkey.md`) |
 | クリップボード画像 (WSL) | `wl-paste` shim (`modules/wsl`) | WSLg が `image/bmp` しか出さず Claude Code が扱えないため、`image/png` を追加広告して ImageMagick で変換（`docs/clipboard-image-paste.md`） |
 | PHP (mise) | mise php プラグイン (ソースビルド) + ビルド依存は devShell | NixOS ホスト (k-2 / wsl-nixos) は `nix develop .#php-build` (`shells/php-build.nix`)。gettext / readline / gmp の `configure` は `/usr` 直下しか探さないので devShell が `PHP_EXTRA_CONFIGURE_OPTIONS` でストアパスを渡す。RPATH に `/nix/store` が焼き込まれるため `--profile` で GC root を作る (README「mise PHP のセットアップ」) |
 | Azure CLI | mise `pipx:azure-cli` (uv tool で PyPI の wheel を venv に入れる、`home.nix` の `programs.mise`)。zsh 補完は `modules/zsh` がビルド時に生成 | nixpkgs の azure-cli は Python の依存木が大きく、無関係なパッケージの broken で評価ごと止まる (NixOS/nixpkgs#575989、issue #231)。PyPI の wheel は Microsoft 公式で、NixOS では uv の Python を nix-ld で動かす。awscli2 は壊れていないので Nix のまま |
@@ -361,4 +364,5 @@ GitHub Actions (`.github/workflows/check.yml`) が push/PR 時に以下を実行
 | [docs/restic-nas.md](docs/restic-nas.md) | restic → Synology NAS。DSM の SFTP 仮想ルート (`/restic/...`)、backup 専用ユーザーと `authorized_keys` の置き方、`/root/secrets/` の運用、復旧手順 | `hosts/k-2/configuration.nix` (バックアップ) |
 | [docs/ssh-conf-d.md](docs/ssh-conf-d.md) | ホスト別 ssh 設定 (private の ssh_conf.d) の構成、**ssh 接続トラブルの切り分け手順** (`ssh -v` の `Applying options` で conf.d のファイルと行を特定 → 症状別の原因表 → ssh_conf.d に PR)、棚卸し手順 | `home.nix` (`programs.ssh`)、`~/.ssh/conf.d` |
 | [docs/remote-builder.md](docs/remote-builder.md) | k-2 → wsl-nixos のリモートビルダー (ssh-ng)。mDNS の名前解決 (nss-mdns)、`nix.sshServe` の nix-ssh、root 用の鍵 (`/root/secrets/`)、Hyper-V ファイアウォールのルール、確認と切り分け | `hosts/k-2/configuration.nix`、`hosts/wsl-nixos/configuration.nix` (リモートビルダー) |
+| [docs/autohotkey.md](docs/autohotkey.md) | Windows の Emacs 風キー割り当てを PowerToys Keyboard Manager から AutoHotkey v2 に移した理由 (アプリの除外、Win+Shift+A / F)、除外するプロセス、Windows 側のセットアップと更新 | `modules/autohotkey/`、`modules/wsl` |
 | [docs/1password-wsl.md](docs/1password-wsl.md) | WSL での Windows 版 / Linux 版 1Password の併用。用途別の担当表 (ssh = Linux 版 agent、コミット署名 = Windows 版 `op-ssh-sign.exe`、`op` = シム → `op.exe`、`op run` = Linux 版、Environments = Linux 版)、アプリ側の手作業設定、`op` シム、トラブルシュート、Zenn 記事との差分 | `modules/wsl`、`home.nix`、`hosts/wsl-*/` |

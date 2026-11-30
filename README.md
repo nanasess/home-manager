@@ -194,8 +194,9 @@ modules/
   claude/              -- Claude Code のユーザー設定（CLAUDE.md、PreToolUse hook）
   wakatime/            -- WakaTime CLI（API キーは 1Password から実行時に解決）
   nixos/common.nix     -- NixOS ホスト共通のシステム設定（zsh、nix-ld + Playwright / mise の dotnet (ICU) 用ライブラリ、1Password、Chrome の 1Password 拡張）
-  wsl/                 -- WSL ホスト（Windows 側への noctty / Ghostty 設定・UDEV Gothic・Mackerel のコピー、op / wl-paste シム、gpg-agent、WSLg）
+  wsl/                 -- WSL ホスト（Windows 側への noctty / Ghostty 設定・UDEV Gothic・Mackerel・AutoHotkey のコピー、op / wl-paste シム、gpg-agent、WSLg）
   mackerel/            -- LibreHardwareMonitor → Mackerel カスタムメトリック（modules/wsl が Windows 側へ配置）
+  autohotkey/          -- Windows 全体の Emacs 風キー割り当て（AutoHotkey v2。modules/wsl が Startup フォルダへ配置、docs/autohotkey.md）
   bluetooth-audio/     -- WirePlumber の HFP 自動切替無効化 + pavucontrol（GNOME ホスト共通）
   ibus-skk/            -- ibus-skk の辞書設定 (dconf)。エンジン登録は hosts/k-2/configuration.nix
   walker/              -- Walker / Elephant ランチャー（GNOME ホスト共通）
@@ -568,6 +569,7 @@ glibc 2.39+ で East Asian Ambiguous 文字 (△→○●■□▲ 等) の `wcw
 | [docs/xremap.md](docs/xremap.md) | Chrome のタブ移動リマップ、GNOME Wayland でのアプリ判定 |
 | [docs/clipboard-image-paste.md](docs/clipboard-image-paste.md) | WSL から Claude Code への画像貼り付け |
 | [docs/mew.md](docs/mew.md) | Mew (Emacs メーラ) の Gmail XOAUTH2 + 1Password 化。セットアップと初回認可の手順 |
+| [docs/autohotkey.md](docs/autohotkey.md) | Windows の Emacs 風キー割り当て (AutoHotkey v2)。PowerToys から移した理由と Windows 側のセットアップ |
 
 ## ホストの追加
 
