@@ -22,8 +22,13 @@ Linux 側に届く (zsh / Emacs が自分で C-a / C-e を解釈する)。
 
 ## セットアップ (Windows 側、初回のみ)
 
-1. AutoHotkey v2 を入れる。公式の GitHub Releases ([AutoHotkey/AutoHotkey](https://github.com/AutoHotkey/AutoHotkey/releases)、
-   GPL-2.0) のインストーラーを使う。`.ahk` の関連付けはインストーラーが行い、Startup の `.ahk` はこれで起動する。
+1. AutoHotkey v2 を winget で入れる (Windows 側の PowerShell):
+   ```powershell
+   winget install --id AutoHotkey.AutoHotkey --exact
+   ```
+   マニフェストのインストーラーは公式の GitHub Releases ([AutoHotkey/AutoHotkey](https://github.com/AutoHotkey/AutoHotkey/releases)、
+   GPL-2.0) の `AutoHotkey_<ver>_setup.exe` で、SHA256 が固定されている。`.ahk` の関連付けはインストーラーが行い、
+   Startup の `.ahk` はこれで起動する。更新は `winget upgrade --id AutoHotkey.AutoHotkey --exact`。
 2. PowerToys の Keyboard Manager を無効にする (PowerToys の設定 → Keyboard Manager → オフ)。
    両方が同じキーをフックすると、どちらが先に処理するかが不定になる。Edge のタブ移動
    (Ctrl+H / Ctrl+L、Alt+L) も AHK に移してある。
