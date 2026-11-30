@@ -126,6 +126,8 @@ k-2 の注意点:
   `mise install php@8.5 --force` で再ビルドする。
 - gettext / readline / gmp は `configure` が `/usr` 直下しか探さないため、devShell が
   `PHP_EXTRA_CONFIGURE_OPTIONS` でストアパスを渡している (詳細は `shells/php-build.nix`)。
+- PHP 8.3 以前は pdo_pgsql の `configure` が `pg_config` を PATH から探さず
+  「Cannot find libpq-fe.h」で止まるため、同じく `--with-pdo-pgsql=<pg_config のストアパス>` を渡している。
 
 ### Azure CLI のセットアップ（全ホスト共通）
 
