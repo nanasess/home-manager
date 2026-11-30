@@ -17,20 +17,18 @@
 #
 # elisp と同じコミットに固定する (modules/emacs/elpaca.lock の mew の :ref)。
 # 更新時は両方を揃えて上げること。
-# 上流 PR #376 がマージされるまでは fork (nanasess/Mew の issue-368-hm) に固定している。
-# 7.1rc1 (2bcb425) にその PR のコミットを載せたもので、bin/ は 7.1rc1 と同じ。
 let
   rubyWithSqlite = ruby.withPackages (ps: [ ps.sqlite3 ]);
 in
 stdenv.mkDerivation rec {
   pname = "mew-bin";
-  version = "7.1rc1-unstable-2026-11-29";
+  version = "7.1rc1-unstable-2026-11-30";
 
   src = fetchFromGitHub {
-    owner = "nanasess";
+    owner = "kazu-yamamoto";
     repo = "Mew";
-    rev = "b46f734407c3236207dfe25f98b3ac0be3f6d14e";
-    hash = "sha256-SRDqCsYTbXzB43ZvGgtFy9onES0xR3w3eyQCqyPbE+M=";
+    rev = "76e4b3b3f8c47f61bbc6218602a51560bd49edc4";
+    hash = "sha256-IKDzoM9trqDb9R5kmIM7yTH92S1ap/4Yn+t1jHtS0KU=";
   };
 
   # bin/ は独立した configure (autoconf 生成済み) を持つのでそこだけビルドする。

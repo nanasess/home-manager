@@ -471,12 +471,12 @@
                          https :inherit t :depth treeless :ref
                          "804dbcb1452e7496ae0c48e20362da6351227246"))
  (mew :source "elpaca-menu-lock-file" :recipe
-      (:package "mew" :fetcher github :repo "nanasess/Mew" :branch
-                "issue-368-hm" :files
+      (:package "mew" :fetcher github :repo "kazu-yamamoto/Mew"
+                :files
                 ("elisp/*.el" "etc" "info/*.info*") :source
                 "elpaca-menu-lock-file" :id mew :host github :type git
                 :protocol https :inherit t :depth treeless :ref
-                "b46f734407c3236207dfe25f98b3ac0be3f6d14e"))
+                "76e4b3b3f8c47f61bbc6218602a51560bd49edc4"))
  (migemo :source "elpaca-menu-lock-file" :recipe
          (:package "migemo" :repo "emacs-jp/migemo" :fetcher github
                    :files

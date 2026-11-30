@@ -8,7 +8,7 @@
 
 | 層 | 管理 | 備考 |
 |---|---|---|
-| elisp (Mew 本体) | elpaca (`use-package mew`、上流 kazu-yamamoto/Mew。PR #376 のマージまでは fork、下記「fork への一時固定」) | MELPA の recipe (`elisp/*.el` `etc` `info/*.info*`) を継承。nixpkgs の `emacsPackages.mew` は elisp のみで `bin/` を含まないので使わない |
+| elisp (Mew 本体) | elpaca (`use-package mew`、上流 kazu-yamamoto/Mew) | MELPA の recipe (`elisp/*.el` `etc` `info/*.info*`) を継承。nixpkgs の `emacsPackages.mew` は elisp のみで `bin/` を含まないので使わない |
 | 外部コマンド (`mewl` `mewencode` `incm` `cmew` `smew` `mew-pinentry`) | Nix (`pkgs/mew.nix`、`modules/emacs/default.nix` の `home.packages`) | `bin/` だけを configure + make。`cmew` / `smew` は Ruby + sqlite3 gem 付きの ruby に shebang を差し替える。nixpkgs の `mew` は無関係な dmenu の Wayland 移植 |
 | gpg (master password ファイルの暗号化) | Nix (`gnupg`、`modules/emacs/default.nix` の `home.packages`) | `mew-prog-passwd` の既定 `gpg` と `gpg-connect-agent`。NixOS (k-2 / wsl-nixos) のシステムには無いので Nix で揃える |
 | 秘密情報 | 1Password (`op://Personal/Mew Gmail XOAUTH2/…`) | Emacs からは `op read` で実行時に解決 (`my/op-read`)。init.el に残るのは op:// 参照だけ |
@@ -63,6 +63,9 @@ init.el では `mew-oauth2-get-auth-code` を `:override` で置き換え、`&ac
 引数の数のエラーを `condition-case` が握りつぶして `""` を返すので、**ブラウザ認可がエラーも出さずに
 失敗する** (リフレッシュ トークンが生きている間は認可を通らないので気づきにくい)。オーバーライドは
 7.1rc1 の本体に合わせて書き直してある。
+
+上流 #370 (`0c15867`) で、ブラウザの待機が `mew-rendezvous` から `mew-oauth2-wait-auth-code` に変わった
+(C-g と `mew-oauth2-auth-timeout` (既定 300 秒) で中断できる)。オーバーライドもこれに合わせてある。
 
 ### トークン取得 / 更新は上流 (curl) に任せる
 
@@ -231,8 +234,7 @@ WSL では `browse-url` が `$BROWSER` (wsl-open) 経由で Windows 側ブラウ
 
 通常の表示は上流の既定どおり shr (`shr-render-region`)。表のレイアウトや CSS が要るメールは、
 Summary で `C-c C-e` (`mew-summary-execute-external`) を押すと xwidget-webkit で開く。
-この機能は上流 PR [#376](https://github.com/kazu-yamamoto/Mew/pull/376) (Issue #368) で入れたもので、
-マージされるまでは fork に固定している (下記「fork への一時固定」)。
+この機能は上流 PR [#376](https://github.com/kazu-yamamoto/Mew/pull/376) (Issue #368) で入れた。
 
 - **表示先**: `mew-html-ext-use-xwidget` を t にしている (init.el の `:custom`。上流の既定は nil) ので、
   xwidgets 付きの Emacs がグラフィカルなフレームで動いていれば xwidget-webkit で開く。Message ウィンドウが
@@ -269,22 +271,6 @@ Summary で `C-c C-e` (`mew-summary-execute-external`) を押すと xwidget-webk
   信頼できる相手からの転送や引用にも第三者の HTML が含まれる)。ただし `mew-html-blocked-images` を
   nil にしている場合は、`C-c C-e` でも外部画像を取得する (shr 表示と同じ方針)。この設定ではメールごとの
   判断は CSS / フォントにしか効かず、画像による開封通知は防げない。
-
-### fork への一時固定
-
-`elpaca.lock` の mew と `pkgs/mew.nix` は、上流 7.1rc1 (`2bcb425`) に PR #376 の 2 コミットを載せた
-fork のブランチ `nanasess/Mew` の `issue-368-hm` に固定している。PR #376 自体は上流の新しい
-`main` の上にあるが、そこまで上げると 7.1rc1 以降の上流の変更 (mewl の C コード、IMAP の
-INTERNALDATE など) もまとめて入る。特に #370 は `mew-oauth2-get-auth-code` に C-g とタイムアウトでの
-中断 (`mew-oauth2-wait-auth-code`) を足したが、`my/mew-oauth2-get-auth-code` (`:override`) は 7.1rc1 の
-本体のコピーなので、上げても #370 の改善は効かない。HTML の変更とは別に追従したいので、HTML の
-変更だけを 7.1rc1 に載せた。`bin/` は 7.1rc1 と同じ。
-
-- **PR #376 にレビュー修正が入ったら**: Mew の作業ツリーで修正コミットを `issue-368-hm` にも載せて push し、
-  `elpaca.lock` の `:ref` と `pkgs/mew.nix` の rev / hash を合わせる。
-- **PR #376 がマージされたら**: `init.el` の `:ensure` と `elpaca.lock` の `:repo` を `kazu-yamamoto/Mew` に、
-  `:branch` を削除し、`pkgs/mew.nix` の owner を戻して上流のコミットに揃える (下記「更新」)。その際に
-  `my/mew-oauth2-get-auth-code` を新しい上流 (#370 の `mew-oauth2-wait-auth-code`) に合わせて書き直す。
 
 ## MS365 (Exchange Online) を足す場合
 

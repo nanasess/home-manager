@@ -1502,9 +1502,6 @@ JSON からはグループを特定できないため。"
 ;; elisp は elpaca (上流 kazu-yamamoto/Mew)、外部コマンド (mewl / mewencode / incm /
 ;; cmew / smew) は Nix の pkgs/mew.nix (modules/emacs/default.nix で home.packages に
 ;; 入る)。両者は同じコミットに固定してある (elpaca.lock の :ref と pkgs/mew.nix の rev)。
-;; 上流 PR #376 (C-c C-e の HTML の無害化と xwidget-webkit 表示) がマージされるまでは、
-;; 7.1rc1 にその PR のコミットを載せた fork のブランチ (nanasess/Mew の issue-368-hm) に
-;; 固定している。戻し方は docs/mew.md「HTML メールを開く (C-c C-e)」。
 ;;
 ;; 秘密情報 (OAuth2 クライアント ID / secret、master password) は 1Password に置き、
 ;; `op read' で実行時に解決する。このファイルに残るのは op:// 参照だけなので
@@ -1561,7 +1558,7 @@ Mew は gpg 2.1+ に対して --pinentry-mode loopback を使うので、パス�
 
 (defvar my/mew-oauth2-authorizing nil
   "ブラウザ認可 (`my/mew-oauth2-get-auth-code') の完了待ち中なら non-nil。
-待機は `mew-rendezvous' (`sit-for' のループ) なのでその間もタイマーが走る。
+待機は `mew-oauth2-wait-auth-code' (`sit-for' のループ) なのでその間もタイマーが走る。
 `my/mew-auto-update' はこれを見て、2 つ目の認可で state と待受ポートを
 奪わないようにする。")
 
@@ -1573,13 +1570,15 @@ Mew は gpg 2.1+ に対して --pinentry-mode loopback を使うので、パス�
 :refresh_token が nil)。access_type=offline でリフレッシュ トークンを要求し、
 prompt=consent で再認可時 (保存済みトークンを失った場合) も必ず発行させる。
 この 2 つのパラメータと `my/mew-oauth2-authorizing' の出し入れ以外は上流
-(mew-oauth2.el、Mew 7.1rc1) のコピーで、state の生成もそのまま行う。上流の
+(mew-oauth2.el、上流 76e4b3b) のコピーで、state の生成もそのまま行う。上流の
 リダイレクト ハンドラは state が一致しない認可コードを 400 で弾く (RFC 6749
 10.12) ので、これを落とすと認可が必ず失敗する。7.1rc1 から state と認可コードは
 グローバル変数ではなく待受プロセスの plist (`mew-oauth2-state' /
 `mew-oauth2-code') に置かれ、`mew-oauth2-setup-redirect-handler' は (port state)
 を取ってそのプロセスを返す。旧版のコピーのままだと引数の数のエラーを
-`condition-case' が握りつぶし、認可が黙って失敗する。Mew を更新したら上流の
+`condition-case' が握りつぶし、認可が黙って失敗する。上流 #370 から、ブラウザの
+待機は `mew-oauth2-wait-auth-code' (C-g と `mew-oauth2-auth-timeout' で中断できる) に
+なった。Mew を更新したら上流の
 本体と差分が開いていないか確認すること。"
   ;; 認可の中で別の認可が始まった場合 (待機中もタイマーや他接続の filter が
   ;; 走る) は上流と同じく断る。PORT で待ち受けられるのは 1 つだけ。
@@ -1607,8 +1606,11 @@ prompt=consent で再認可時 (保存済みトークンを失った場合) も�
           (condition-case err
               (let ((server (mew-oauth2-setup-redirect-handler port state)))
                 (browse-url url-params)
-                (mew-rendezvous (null (process-get server 'mew-oauth2-code)))
-                (process-get server 'mew-oauth2-code))
+                (or (mew-oauth2-wait-auth-code server)
+                    (progn
+                      (message "OAuth2: no answer from the browser in %d seconds"
+                               mew-oauth2-auth-timeout)
+                      "")))
             (error (message "OAuth2: %s" (error-message-string err)) "")
             (quit (message "OAuth2: the authorization was canceled") ""))
         (setq my/mew-oauth2-authorizing nil)
@@ -1735,7 +1737,7 @@ Emacs の起動 (daemon を含む) から `my/mew-auto-update-initial-delay' 秒
   (add-hook 'elpaca-after-init-hook #'my/mew-auto-update-start))
 
 (use-package mew
-  :ensure (:host github :repo "nanasess/Mew" :branch "issue-368-hm")
+  :ensure (:host github :repo "kazu-yamamoto/Mew")
   :commands (mew mew-send)
   :hook (mew-init . my/mew-setup-oauth2)
   :bind (:map mew-message-mode-map
