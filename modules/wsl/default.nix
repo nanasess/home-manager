@@ -233,6 +233,15 @@
     # 主 conf は apikey 平文 + Program Files 読取専用のため home-manager では触らず、
     # プラグイン本体と include フラグメントだけをユーザープロファイル配下へ配置する。
     # 主 conf 側に手動で include = 'C:\Users\nanasess\mackerel\conf.d\*.conf' を一度追記する。
+    # Windows 全体の Emacs 風キー割り当て (AutoHotkey v2、旧 PowerToys Keyboard Manager)。
+    # Startup フォルダに .ahk を直接置き、ログオン時に AutoHotkey のファイル関連付けで起動させる。
+    # 動いているスクリプトには反映されないので、更新後はトレイアイコンの Reload か
+    # ファイルのダブルクリック (#SingleInstance Force で置き換わる)。docs/autohotkey.md
+    home.activation.autohotkey = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      startup_dir="/mnt/c/Users/${config.home.username}/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup"
+      install -Dm644 ${../autohotkey/keybindings.ahk} "$startup_dir/keybindings.ahk"
+    '';
+
     home.activation.mackerelLhm = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       deploy_dir="/mnt/c/Users/${config.home.username}/mackerel"
       install -Dm644 ${../mackerel/lhm-metrics.ps1} "$deploy_dir/lhm-metrics.ps1"

@@ -343,10 +343,7 @@ WSL の非 pgtk 構成に読み込まれても無害。"
            ("C-M-j" . next-line)
            ("C-M-k" . previous-line)
            ("C-M-h" . backward-char)
-           ("C-M-l" . forward-char)
-           ;; XXX PowerToys hack
-           ("C-x <right>" . find-file)
-           ("C-x <end>" . eval-last-sexp))
+           ("C-M-l" . forward-char))
 
 ;;;; ============================================================
 ;;;; Scroll settings
