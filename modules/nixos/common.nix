@@ -8,6 +8,14 @@
   # 設定本体は modules/zsh (home-manager)。
   programs.zsh.enable = true;
 
+  # CI とローカルが push する自前ビルド物 (yaskkserv2 / xremap-gnome 等) の公開キャッシュ
+  # (.github/workflows/check.yml の cachix-action)。k-2 は nix.settings.substituters を
+  # 明示しているので、置き換えないよう extra- で足す。優先度は cache.nixos.org (40) の次 (41)
+  nix.settings.extra-substituters = [ "https://nanasess.cachix.org" ];
+  nix.settings.extra-trusted-public-keys = [
+    "nanasess.cachix.org-1:kn70XaR46l5m3R9rmLmizSK6vvqb6qg1jjIPSjJKCyE="
+  ];
+
   # Claude Code はネイティブインストーラー (~/.local/bin/claude、bun 製の汎用 ELF) を
   # 他ホストと同じ経路 (自己更新あり) で使う。NixOS 既定の stub-ld は汎用 ELF を
   # 「動かない理由」のメッセージで止めるだけなので、nix-ld で実行可能にする

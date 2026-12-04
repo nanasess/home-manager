@@ -96,6 +96,25 @@ jobs:
           # ビルド時のみの依存 (Go / Rust ツールチェーン等、cache.nixos.org から取り直せる)
           gc-max-store-size-linux: 0
 
+      # 自前ビルド物 (yaskkserv2 / xremap-gnome / wakatime-cli / mew-bin 等) の公開キャッシュ。
+      # cache-nix-action は main への push でしか保存しないので、nixpkgs が変わる PR
+      # (flake update) では PR とマージ後の main で同じものを 2 回ソースからビルドしていた
+      # (#270 で約 7 分ずつ)。ここで substituter に足し、Post ステップでこのジョブが
+      # ビルドしたものを push する (cache.nixos.org にあるものは cachix が既定で除外する)。
+      # ローカル (k-2 / wsl-nixos) で先にビルドして push しておけば PR でも作り直さない
+      # (.claude/skills/flake-update-pr)。中身は公開リポジトリから作れるものだけ。
+      # フォークからの PR は Secret が渡らないので読み取りだけになる。
+      # トークンは 1Password の op://Personal/nanasess.cachenix.org-pat-home-manager/credential
+      #
+      # cache-nix-action より後に置くこと。cachix-action は CLI の導入とデーモンの起動で
+      # /nix/var/nix/db に書き込むので、先に置くと cache-nix-action の復元でストアの DB が
+      # 壊れる ("database disk image is malformed"、#271 の最初の run)。Post ステップは逆順に
+      # 走るので、push の後に cache-nix-action の GC と保存が来る
+      - uses: cachix/cachix-action@v18
+        with:
+          name: nanasess
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
       # 1 ホストの失敗で止めず全ホストを評価し、結果を Summary 用に残す
       - name: Evaluate NixOS toplevel
         run: |

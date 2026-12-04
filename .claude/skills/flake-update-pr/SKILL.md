@@ -81,6 +81,24 @@ error: Nixpkgs 26.11 has dropped support for x86_64-darwin.
 lock を戻して回避せず、**該当ホスト設定を整理するか別 input に固定するか**を判断すること。
 実機で使っているかどうかはユーザーに確認する (CI の matrix に無い = 使っていない、とは限らない)。
 
+### ビルド結果を Cachix に push する
+
+PR を作る前に、ローカルでビルドした両ホストの home-manager 部分を `nanasess.cachix.org` に push する。
+CI (`check.yml` の cachix-action) がそれを substituter から取るので、yaskkserv2 / xremap-gnome /
+wakatime-cli 等を PR でソースからビルドし直さずに済む (#270 では build ジョブの約 7 分がこれだった)。
+cachix は cache.nixos.org にあるパスを既定で除外するので、送るのは自前ビルド物だけ (1 回数十 MiB)。
+
+```bash
+CACHIX_AUTH_TOKEN="$(op read 'op://Personal/nanasess.cachenix.org-pat-home-manager/credential' </dev/null)" \
+  cachix push nanasess \
+  "$(nix build --no-link --print-out-paths '.#nixosConfigurations.wsl-nixos.config.home-manager.users.nanasess.home.activationPackage')" \
+  "$(nix build --no-link --print-out-paths '.#nixosConfigurations.k-2.config.home-manager.users.nanasess.home.activationPackage')"
+```
+
+- k-2 の toplevel (linux-t2 カーネル、chatgpt 等) は CI がビルドしないので push しない (無料枠 5GB を圧迫する)。
+- push できなくても PR は作ってよい。CI が自分でビルドして push する。
+- PR 本文の Test plan に push したかを書き、CI のログで `from 'https://nanasess.cachix.org'` を確認する。
+
 ## 4. コミット
 
 Conventional Commits + 日本語。本文に input の rev 変化を書く。

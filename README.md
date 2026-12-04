@@ -544,6 +544,11 @@ GitHub Actions (`.github/workflows/check.yml`) が push / PR 時に以下を実�
 - **emacs** -- `emacs --batch` による init.el の読み込みテスト（elpaca キャッシュ付き）
 - **build** -- `nixosConfigurations` (k-2 / wsl-nixos) の toplevel 評価 + home-manager 部分の `activationPackage` ビルド（1 ジョブ。k-2 のカーネルとファームウェアは CI で作らない）
 
+build ジョブは 2 つのキャッシュを使う:
+
+- **cache-nix-action** -- `/nix` 全体を GitHub Actions Cache に保存する (main への push のときだけ)。
+- **Cachix (`nanasess.cachix.org`、公開)** -- 自前ビルド物 (yaskkserv2 / xremap-gnome / wakatime-cli / mew-bin 等) をジョブの最後に push する。PR の run でも push するので、nixpkgs が変わる PR とマージ後の main で同じものを 2 回ビルドしない。flake update ではローカルで検証したものを先に push しておく (`.claude/skills/flake-update-pr`)。NixOS ホストも `modules/nixos/common.nix` で substituter に入れている。push 用のトークンは 1Password の `op://Personal/nanasess.cachenix.org-pat-home-manager/credential` で、GitHub の Secret `CACHIX_AUTH_TOKEN` に同じ値を入れている。無料枠は 5GB (超えると使われていないものから消える)。
+
 ## East Asian Ambiguous 文字幅 (EAW)
 
 glibc 2.39+ で East Asian Ambiguous 文字 (△→○●■□▲ 等) の `wcwidth()` が 2→1 に変更された問題への方針。
