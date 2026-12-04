@@ -345,7 +345,7 @@ ssh_conf.d 側に出す。このリポジトリの Issue / PR / コミットに�
 GitHub Actions (`.github/workflows/check.yml`) が push/PR 時に以下を実行:
 - **check** — `nix flake check`
 - **emacs** — `emacs --batch` による init.el の読み込みテスト（elpaca キャッシュ付き）
-- **build** — `nixosConfigurations` (k-2 / wsl-nixos) の toplevel 評価 + home-manager 部分の `activationPackage` ビルド（1 ジョブ。k-2 のカーネルとファームウェアは CI で作らない）
+- **build** — `nixosConfigurations` (k-2 / wsl-nixos) の toplevel 評価 + home-manager 部分の `activationPackage` ビルド（1 ジョブ。k-2 のカーネルとファームウェアは CI で作らない）。キャッシュは cache-nix-action (`/nix` 全体、main への push で保存) と Cachix (`nanasess.cachix.org`、自前ビルド物を PR でも push)。flake update ではローカルで検証した activationPackage を `cachix push nanasess` してから PR を作る (`flake-update-pr` Skill、README「CI」)
 
 ## 詳細ドキュメント (`docs/`)
 

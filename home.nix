@@ -64,6 +64,8 @@
     # 公開リポジトリに UUID を置かないため 1Password Environments (.env.local) から供給する。
     # MFA コードは ~/.aws/config の mfa_process で 1Password の TOTP を読む。
     aws-vault
+    # nanasess.cachix.org への push (flake update の検証後、.claude/skills/flake-update-pr)
+    cachix
     hugo
     symfony-cli
     apacheHttpd
