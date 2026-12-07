@@ -779,8 +779,11 @@ WSL の非 pgtk 構成に読み込まれても無害。"
 (use-package consult-ls-git
   :ensure (:host github :repo "rcj/consult-ls-git" :branch "main"))
 
+;; M-x consult-flycheck は autoload されるので起動時には読み込まない
+;; (読み込むと flycheck ごと require される。flycheck 側も :defer t)。
 (use-package consult-flycheck
-  :ensure (:host github :repo "minad/consult-flycheck" :branch "main"))
+  :ensure (:host github :repo "minad/consult-flycheck" :branch "main")
+  :defer t)
 
 (use-package consult-dir
   :ensure (:host github :repo "karthink/consult-dir"))
@@ -1259,8 +1262,11 @@ JSON からはグループを特定できないため。"
 ;;;; ============================================================
 ;;;; Flycheck
 ;;;; ============================================================
+;; global-flycheck-mode もフックも使っていない (M-x flycheck-mode は autoload) ので
+;; 起動時には読み込まない。読み込むと 0.3 秒ほどかかる。
 (use-package flycheck
-  :ensure t)
+  :ensure t
+  :defer t)
 
 ;;;; ============================================================
 ;;;; LSP (lsp-bridge)
@@ -1283,7 +1289,10 @@ JSON からはグループを特定できないため。"
   :ensure (:host github :repo "manateelazycat/lsp-bridge"
                  :files (:defaults "*.py" "core" "acm" "icons" "langserver" "resources"))
   :after (yasnippet posframe)
-  :demand t
+  ;; 起動時には読み込まない (0.17 秒ほどかかる)。下の :init で対象モードのフックに
+  ;; my/lsp-bridge-lazy-enable を仕込み、最初に開いたバッファで読み込む。
+  ;; M-. 等の :bind も autoload なので、押した時点で読み込まれる。
+  :defer t
   :bind (("M-." . lsp-bridge-find-def)
          ("M-," . lsp-bridge-find-def-return)
          ([remap xref-find-definitions] . lsp-bridge-find-def)
@@ -1316,6 +1325,26 @@ JSON からはグループを特定できないため。"
           ;; emacs-lisp は外部 LSP サーバーを使わず lsp-bridge 内蔵の
           ;; elisp symbol 同期 (lsp-bridge-elisp-symbols-update) で補完する。
           emacs-lisp-mode-hook))
+  ;; 遅延読み込みの入口。global-lsp-bridge-mode は lsp-bridge 本体と acm を読まないと
+  ;; 呼べないので、代わりに対象モードのフックへ軽い関数を仕込む。最初に呼ばれたら
+  ;; フックから外して lsp-bridge を読み込み (:config の global-lsp-bridge-mode が
+  ;; 以降のバッファ用のフックを積む)、実行中のフックには間に合わないので現在の
+  ;; バッファだけ global-lsp-bridge-mode と同じ条件で lsp-bridge-mode を有効にする。
+  ;; *scratch* (lisp-interaction-mode は emacs-lisp-mode の派生で emacs-lisp-mode-hook
+  ;; が走る) では読み込まない。起動直後に読み込まれて遅延の意味が無くなるため。
+  ;; NOTE: upstream の global-lsp-bridge-mode の判定が変わったら追従が必要。
+  (defun my/lsp-bridge-lazy-enable ()
+    "最初の対象バッファで lsp-bridge を読み込み、そのバッファで有効にする。"
+    (unless (derived-mode-p 'lisp-interaction-mode)
+      (dolist (hook lsp-bridge-default-mode-hooks)
+        (remove-hook hook #'my/lsp-bridge-lazy-enable))
+      (require 'lsp-bridge)
+      (when (cl-every (lambda (pred)
+                        (lsp-bridge-check-predicate pred "global-lsp-bridge-mode"))
+                      lsp-bridge-enable-predicates)
+        (lsp-bridge-mode 1))))
+  (dolist (hook lsp-bridge-default-mode-hooks)
+    (add-hook hook #'my/lsp-bridge-lazy-enable))
   :config
   ;; doom-modeline は minor-mode lighter を描画しない (doom-modeline-minor-modes nil) ため、
   ;; lsp-bridge-mode-lighter を設定しても画面には出ない。実際に見えているのは
@@ -1335,6 +1364,11 @@ JSON からはグループを特定できないため。"
                             'lsp-bridge-alive-mode-line
                           'lsp-bridge-kill-mode-line))))
   (advice-add 'lsp-bridge--mode-line-format :override #'my/lsp-bridge--mode-line-format)
+  ;; *scratch* では有効にしない (my/lsp-bridge-lazy-enable のコメント参照)。
+  ;; M-. で読み込まれた後に *scratch* を作り直した場合もこの条件で外れる。
+  (defun my/lsp-bridge--not-lisp-interaction-p ()
+    (not (derived-mode-p 'lisp-interaction-mode)))
+  (add-to-list 'lsp-bridge-enable-predicates #'my/lsp-bridge--not-lisp-interaction-p t)
   (global-lsp-bridge-mode))
 
 ;;;; ============================================================
