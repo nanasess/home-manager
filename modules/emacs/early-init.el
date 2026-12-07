@@ -4,6 +4,17 @@
       gc-cons-percentage 0.6)
 (setq read-process-output-max (* 1024 1024))
 
+;; WSL では NixOS-WSL (wsl.interop.includePath の既定 true) が Windows 側の
+;; PATH (/mnt/c/...、55 個ほど) を取り込む。`executable-find' はこれを 9p 越しに
+;; 総当たりするため、1 回の検索が遅い。起動時は css-mode → browse-url が
+;; ブラウザ 10 種ほどを、flycheck / fsharp-mode / sql-indent 等が各コマンドを
+;; 探すので、起動が 0.95 秒から 3.5 秒に延びていた (2026-12-07 計測)。
+;; Emacs から Windows の .exe を直接呼ぶ箇所は無いので、`exec-path' からだけ外す。
+;; 環境変数 PATH は変えないので、子プロセス (wsl-open 等) からは引き続き呼べる。
+(setq exec-path (delq nil (mapcar (lambda (dir)
+                                    (unless (string-prefix-p "/mnt/" dir) dir))
+                                  exec-path)))
+
 ;; see https://github.com/jschaf/esup/issues/54#issue-317095645
 (add-hook 'emacs-startup-hook
           (lambda ()

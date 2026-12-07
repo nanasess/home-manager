@@ -1395,8 +1395,11 @@ JSON からはグループを特定できないため。"
   (add-to-list 'major-mode-remap-alist '(sh-mode . bash-ts-mode)))
 
 ;;; CSS
+;; :defer t が無いと起動時に require される。Emacs 31 の css-mode は
+;; eww → shr → browse-url まで読み込み、`emacs -Q' でも 1.5 秒かかるため遅延させる。
 (use-package css-mode
   :ensure nil
+  :defer t
   :init
   (add-to-list 'major-mode-remap-alist '(css-mode . css-ts-mode)))
 
