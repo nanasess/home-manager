@@ -11,9 +11,14 @@
 ;; 探すので、起動が 0.95 秒から 3.5 秒に延びていた (2026-12-07 計測)。
 ;; Emacs から Windows の .exe を直接呼ぶ箇所は無いので、`exec-path' からだけ外す。
 ;; 環境変数 PATH は変えないので、子プロセス (wsl-open 等) からは引き続き呼べる。
-(setq exec-path (delq nil (mapcar (lambda (dir)
-                                    (unless (string-prefix-p "/mnt/" dir) dir))
-                                  exec-path)))
+;; 外すのは Windows のドライブ (/mnt/<1 文字>/) だけにする。WSL 以外のホストや
+;; /mnt/wsl などで /mnt 配下を PATH に入れても影響しないように。
+;; 文字列以外の要素 (nil はカレントディレクトリを表す) はそのまま残す。
+(setq exec-path
+      (let (dirs)
+        (dolist (dir exec-path (nreverse dirs))
+          (unless (and (stringp dir) (string-match-p "\\`/mnt/[a-z]/" dir))
+            (push dir dirs)))))
 
 ;; see https://github.com/jschaf/esup/issues/54#issue-317095645
 (add-hook 'emacs-startup-hook
