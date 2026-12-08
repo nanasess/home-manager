@@ -168,6 +168,7 @@ op read --account skirnir 'op://skirnir-common/claude-1password-conventions/note
   - **既存の PR をスタックにする**: `gh stack link <下の PR> <上の PR>` (下 → 上の順)。base 連鎖で作ってしまった PR もこれで登録し直す。
   - マージは下から。`gh stack merge` もマージなので、明示的な指示があるときだけ行う。
   - 拡張が無ければ `gh extension install github/gh-stack` (gh 2.90 以上)。
+  - **fork から出す PR では `gh stack` は使えない。** この規約が対象にするのは、自分が push できる同じリポジトリのブランチで積む場合だけ。
 - コミットメッセージを書く前にパッケージ/依存関係名を正確に確認する。名前を推測しない。
 - PR レビューコメントへの返信は、特に指示がない限り**個別にコメントごと**に行う (まとめ返信しない)。
 - ローカルテストが現実的でない CI ワークフローは `workflow_dispatch` でテストする。
