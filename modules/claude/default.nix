@@ -3,7 +3,7 @@
   # Claude Code のユーザーレベル設定のうち、宣言的に管理したいものだけを
   # home-manager 経由で ~/.config/claude/ へ symlink する。
   #
-  # 対象は CLAUDE.md (全プロジェクト共通指示) と hooks/ (PreToolUse hook 等)。
+  # 対象は CLAUDE.md (全プロジェクト共通指示)、hooks/ (PreToolUse hook 等)、skills/ の一部。
   # hooks/ のスクリプトは settings.json の hooks 設定から参照される
   # (配線となる settings.json 側の hooks エントリは下記の理由で宣言管理しない)。
   # settings.json はこのモジュールでは扱わない:
@@ -27,4 +27,8 @@
     source = ./hooks/block-dangerous-bash.sh;
     executable = true;
   };
+
+  # ユーザーレベルの Skill (複数のリポジトリで使うもの)。
+  # dependabot-plan: Dependabot の PR に空コミットを push して、秘密の要る CI (terraform plan) を走らせる
+  xdg.configFile."claude/skills/dependabot-plan".source = ./skills/dependabot-plan;
 }
