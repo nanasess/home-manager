@@ -62,7 +62,7 @@ EC-CUBE 関連の作業では以下の長期的な方向性を踏まえる。直
 - 1Password CLI のセッションはデスクトップアプリ連携 (`op signin` で確立)。SSH エージェントソケットは `~/.1password/agent.sock`。
 - **1Password のセッションが切れたら、1 行で頼んで止まる。** `op` が認証エラー (`not currently signed in` / `authorization timeout` 等) や応答待ちで止まったら、別の取得経路を探したり何度も再試行したりせず、「`! op signin` を実行してください (アカウント: <account>)」と頼んで待つ。サインイン後に止まったコマンドから再開する。
 - ロケールは `ja_JP.UTF-8`。East Asian Ambiguous 文字 (`△` `○` `■` 等) はターミナル (noctty / Ghostty 系) も glibc も**幅 1 (半角) 扱い**。Emacs GUI だけ `eaw-console.el` + UDEV Gothic JPDOC で幅 2 にしている。
-- **Bash ツールのシェルは zsh。** `$var:r` などの修飾子、単語分割されない変数展開、`:` を含む refspec、URL 中の `?` / `*` (glob として展開され `no matches found` になる) に注意し、迷ったら `bash -c` で実行する。
+- **Bash ツールのシェルは bash。** ログインシェルは zsh だが、`CLAUDE_CODE_SHELL` (`modules/zsh/default.nix` の envExtra) で bash に切り替えている。zsh の alias・関数は使えない。`ps -o args= -p $$` が zsh を示すセッションは切り替え前に起動したもの (または `CLAUDE_CODE_SHELL` を引き継がない経路) なので、変数の単語分割や URL 中の `?` / `*` が zsh の挙動になる。その場合は `bash -c` で実行する。
 - CPU はホストで異なる。WSL ホストは AMD Ryzen Zen 3 (`-march=znver3`)、k-2 は Intel (MacBook Pro 2020)。パフォーマンスの議論では作業中のホストを `hostname` / `/etc/os-release` で確認してから前提を置く。
 - **ローカルの Web サーバは symfony-cli (`symfony serve -d --port=<port>`、HTTPS) で起動する。`php -S` は使わない。** EC-CUBE のセッション cookie は SameSite / Secure 属性の制約で http:// ではブラウザに保存されず、管理画面ログインが `POST /admin/login` → 302 → `/admin/login` に戻るループになる。Playwright には `BASE_URL=https://127.0.0.1:<port>` を渡す。CI の `e2e-test.yml` が `php -S` で動くのは CI 専用の `e2e` 環境設定があるためで、ローカルの根拠にしない。何度も指摘済みの規約なので、`php -S` を選んだ時点で規約違反と扱う。
 - **mise で入れているツールは、別の経路で入れない。** PHP / Azure CLI (`az`) / Terraform は mise で管理していて、Nix からは外してある。見つからないときに pip / uv / `nix shell nixpkgs#…` / apt / 公式インストールスクリプト / zip の手動配置 / tfenv 等で別途入れない (どれが動いているか分からなくなる)。次の順で対処する:
