@@ -176,6 +176,11 @@
         # releases.hashicorp.com の zip を SHA256SUMS で検証して入れる (CI と同じ配布物)。
         # Go の静的バイナリなので NixOS でも nix-ld 不要。上げるときはここを書き換える。
         "aqua:hashicorp/terraform" = "1.17.1";
+        # Cloudflare 公式の cf CLI (`cf` / `cloudflare` コマンド)。公式手順は
+        # `npm install --global` だが、それだと mise の node (lts) のインストール先に入り、
+        # node を上げると消える。npm バックエンドで node と切り離して固定する。
+        # `cf self-update` は使わず、上げるときはここを書き換える。
+        "npm:cf" = "1.1.0";
       };
     };
   };
