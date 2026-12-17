@@ -63,6 +63,12 @@ in
 
     envExtra = ''
       export CLAUDE_CONFIG_DIR=$HOME/.config/claude
+      # Claude Code の Bash ツールを zsh ではなく bash で動かす。既定ではログインシェル
+      # ($SHELL = zsh) が使われ、変数の単語分割が起きない・no-match の glob が
+      # `no matches found` で落ちる等、モデルが書く bash 前提のコマンドが頻繁に失敗していた。
+      # ~/.bashrc は無いので、スナップショットは親から受け継いだ PATH 等だけになる
+      # (zsh 側も alias 0 件で、引き継がれていたものはほぼ無い)。
+      export CLAUDE_CODE_SHELL=/run/current-system/sw/bin/bash
 
       # 1Password Environments から秘匿情報を読み込む（タイムアウト付き）
       #
