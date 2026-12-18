@@ -112,9 +112,11 @@ journalctl --user -u xremap -b | grep application-client   # supported: true か
 - 0.15.18 (xremap/xremap#1043) から、フォーカス中のウィンドウが無いと拡張の `ActiveWindow` が
   `wm_class = null` を返し、それが「取れない」と判定されるようになった。ログイン直後にキーを押すと
   そのセッションの間ずっと `false` のまま
-- `modules/xremap/gnome-supported-null-wm-class.patch` で回避している (PR #255、2026-11-26 に k-2 で確認)。
-  上流には同じ修正を [xremap/xremap#1051](https://github.com/xremap/xremap/pull/1051) で出した
-- パッチが外れた状態で起きたら、ウィンドウにフォーカスがある状態で `systemctl --user restart xremap` すれば
+- 0.15.18〜0.15.19 の間は `modules/xremap/gnome-supported-null-wm-class.patch` で回避していた
+  (PR #255、2026-11-26 に k-2 で確認)。同じ修正を上流に出した
+  [xremap/xremap#1051](https://github.com/xremap/xremap/pull/1051) が 0.15.20 に入ったので、
+  パッチは外した (PR #281)
+- それでも起きたら、ウィンドウにフォーカスがある状態で `systemctl --user restart xremap` すれば
   そのセッションは直る
 
 ## タイプ中のトラックパッド無効化 (DWT) が効かなくなる
