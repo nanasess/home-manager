@@ -189,7 +189,7 @@ op read --account skirnir 'op://skirnir-common/claude-1password-conventions/note
 - ローカルテストが現実的でない CI ワークフローは `workflow_dispatch` でテストする。
 - マルチリポジトリ構成 (backend + frontend/admin など) で `git` コマンドを実行する前に、`pwd` で現在のディレクトリを確認する。誤ったリポジトリへのプッシュや PR 作成エラーを防ぐ。
 - git add -A は絶対使用しないこと。必ず個別に必要なファイルを add で追加すること。
-- 特別に指示のない限り、勝手にマージしないこと。
+- **マージは明示的に頼まれたときだけ行う。PR を作ったあとに「マージしてよいですか？」と聞かない。** マージは基本的に私が手動で行い、Claude に頼むときは個別に依頼する。PR 作成・更新の報告は PR の URL と CI の状態 (監視中・成功・失敗) で終え、マージの可否を尋ねたり提案したりしない。
 - **CI / デプロイの完了を前景で待たないこと。** `gh pr checks --watch` や `gh run watch` の前景実行、`until … sleep` ループで待機すると、その間は私が指示を出せずセッションが止まる。
 - **代わりに PR 作成・push・dispatch の直後にバックグラウンド監視を張る。** Bash の `run_in_background: true` で `gh pr checks <PR> --watch --fail-fast --interval 30` (dispatch なら `gh run watch <run-id> --exit-status`) を起動し、状態 (CI 起動済み・レビュー待ち等) を報告して他の作業に戻る。push 直後はチェック未登録で即終了することがあるので、登録を待つ短い `until` を前置する。同じ CI に監視を重複して張らない。
 - **完了通知で呼び戻されたら結果を報告し、`PushNotification` で知らせる** (例: `CI failed: check (nix flake check)` / `CI passed: #123`)。
