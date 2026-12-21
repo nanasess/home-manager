@@ -1,6 +1,7 @@
 ---
 name: mise-tools
-description: mise で管理しているツール (PHP / Azure CLI az / Terraform) が見つからない・動かないときの対処と、NixOS ホストで mise の PHP をソースビルドする devShell 手順。Use when php / az / terraform is missing or fails, when mise install fails with "buildconf: autoconf not found" or "missing system dependencies", or when a project needs a different tool version.
+description: >-
+  mise で管理しているツール (PHP / Azure CLI az / Terraform) が見つからない・動かないときの対処と、NixOS ホストで mise の PHP をソースビルドする devShell 手順。Use when php / az / terraform is missing or fails, when mise install fails with "buildconf: autoconf not found" or "missing system dependencies", or when a project needs a different tool version.
 ---
 
 # mise で管理しているツール
