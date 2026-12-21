@@ -29,6 +29,20 @@
   };
 
   # ユーザーレベルの Skill (複数のリポジトリで使うもの)。
-  # dependabot-plan: Dependabot の PR に空コミットを push して、秘密の要る CI (terraform plan) を走らせる
+  # CLAUDE.md は毎セッション全文が読み込まれるので、特定の作業でしか要らない手順は
+  # Skill に分けて必要なときだけ読ませる (公式の目安は CLAUDE.md 1 ファイル 200 行未満)。
+  #   dependabot-plan:      Dependabot の PR に空コミットを push して、秘密の要る CI (terraform plan) を走らせる
+  #   onepassword-cli:      op の使い分け、非対話での op item edit、Service Account、Terraform provider
+  #   mise-tools:           mise 管理のツール (PHP / az / Terraform) の対処順と PHP の devShell
+  #   gh-stack:             Stacked PRs (gh stack) の作り方
+  #   git-worktree-manager: worktree コマンドでの作成・削除と実行場所
+  #   actions-sha-pin:      GitHub Actions の uses を SHA に固定する手順
+  #   eccube-perspective:   EC-CUBE の長期的な方向性と判断基準、symfony serve での検証
   xdg.configFile."claude/skills/dependabot-plan".source = ./skills/dependabot-plan;
+  xdg.configFile."claude/skills/onepassword-cli".source = ./skills/onepassword-cli;
+  xdg.configFile."claude/skills/mise-tools".source = ./skills/mise-tools;
+  xdg.configFile."claude/skills/gh-stack".source = ./skills/gh-stack;
+  xdg.configFile."claude/skills/git-worktree-manager".source = ./skills/git-worktree-manager;
+  xdg.configFile."claude/skills/actions-sha-pin".source = ./skills/actions-sha-pin;
+  xdg.configFile."claude/skills/eccube-perspective".source = ./skills/eccube-perspective;
 }
