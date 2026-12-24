@@ -36,6 +36,7 @@
     lftp
     pigz
     zip
+    unzip
     socat
     stunnel
     sharutils
