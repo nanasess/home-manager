@@ -420,15 +420,16 @@
       '';
     };
 
-    # Windows のエクスプローラーを開く。Claude Code からは `! ex` で使う
-    # (`!` は bash で動き zsh の alias が効かないので、スクリプトにしている)。
-    #   ex          カレントディレクトリを開く
-    #   ex <dir>    そのディレクトリを開く
-    #   ex <file>   親ディレクトリを開いてファイルを選択する (D&D 用)
+    # Windows のエクスプローラーを開く。Claude Code からは `! explorer-open` か
+    # `/explorer-open` (下の Skill) で使う。`!` は bash で動き zsh の alias が効かないので、
+    # スクリプトにしている。
+    #   explorer-open          カレントディレクトリを開く
+    #   explorer-open <dir>    そのディレクトリを開く
+    #   explorer-open <file>   親ディレクトリを開いてファイルを選択する (D&D 用)
     # ファイルを既定のアプリで開くのは wsl-open の役目。
-    # vim も ex (vim -e) を持つので、home.packages に入れるとプロファイル内で衝突する。
-    # ~/.local/bin は PATH 上で先に来るため、WSL ではこちらが優先される。
-    home.file.".local/bin/ex" = {
+    # Skill は WSL でしか使えないので、modules/claude (全ホスト共通) ではなくここで配置する。
+    xdg.configFile."claude/skills/explorer-open".source = ../claude/skills/explorer-open;
+    home.file.".local/bin/explorer-open" = {
       executable = true;
       text = ''
         #!/usr/bin/env bash
@@ -439,7 +440,7 @@
         [ $# -gt 0 ] || set -- .
         for path in "$@"; do
           if [ ! -e "$path" ]; then
-            echo "ex: 見つかりません: $path" >&2
+            echo "explorer-open: 見つかりません: $path" >&2
             exit 1
           fi
           arg="\"$(wslpath -w "$(realpath -- "$path")")\""

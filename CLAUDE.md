@@ -98,7 +98,7 @@ modules/
   nixos/
     common.nix         -- NixOS ホスト共通のシステム設定（zsh、nix-ld + Playwright / mise の dotnet (ICU) 用ライブラリ、1Password、Chrome の 1Password 拡張）。unfree 許可は各ホスト
   wsl/
-    default.nix        -- WSL ホスト（Windows 側への noctty / Ghostty 設定・ssh config + conf.d ミラー・UDEV Gothic・mackerel・AutoHotkey スクリプトのコピー、op シム、wl-paste shim、エクスプローラーを開く ex、gpg-agent、WSLg X11/Wayland）
+    default.nix        -- WSL ホスト（Windows 側への noctty / Ghostty 設定・ssh config + conf.d ミラー・UDEV Gothic・mackerel・AutoHotkey スクリプトのコピー、op シム、wl-paste shim、エクスプローラーを開く explorer-open (コマンドと Claude Code の Skill)、gpg-agent、WSLg X11/Wayland）
   autohotkey/
     keybindings.ahk    -- Windows 全体の Emacs 風キー割り当て (AutoHotkey v2。modules/wsl が Startup フォルダにコピー)
   onedrive.nix         -- OneDrive 設定（systemd ユーザーサービス。全ホスト共通）

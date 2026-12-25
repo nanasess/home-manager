@@ -31,7 +31,6 @@ Claude Code (claude.ai/code) のユーザーレベル設定 — 全プロジェ�
 - **Bash ツールのシェルは bash** (`CLAUDE_CODE_SHELL` で切り替え。zsh の alias・関数は使えない)。`ps -o args= -p $$` が zsh を示すセッションは、変数の単語分割や URL 中の `?` / `*` が zsh の挙動になるので `bash -c` で実行する。
 - ロケールは `ja_JP.UTF-8`。East Asian Ambiguous 文字 (`△` `○` `■` 等) はターミナルも glibc も**幅 1** 扱い (Emacs GUI だけ幅 2)。
 - (WSL ホスト) Windows 側ファイルは `/mnt/c/` 経由。
-- (WSL ホスト) エクスプローラーで開くよう頼まれたら `ex [<dir>|<file>]` を使う (ファイルは選択した状態で開く。vim の `ex` ではない)。ブラウザで開くのは `wsl-open <file>`。
 - CPU はホストで異なる (WSL ホストは AMD Zen 3、k-2 は Intel)。パフォーマンスの議論では `hostname` / `/etc/os-release` で作業中のホストを確かめてから前提を置く。
 - **ローカルの Web サーバは `symfony serve -d --port=<port>` (HTTPS) で起動する。`php -S` は使わない** (EC-CUBE の管理画面ログインがループする。理由は `eccube-perspective` Skill)。何度も指摘済みなので、`php -S` を選んだ時点で規約違反と扱う。
 - **mise で入れているツール (PHP / `az` / Terraform) は、別の経路 (pip / uv / `nix shell` / apt / 公式スクリプト / tfenv 等) で入れない。** 見つからない・動かないときは `mise-tools` Skill の順序で対処し、それでも駄目なら報告して指示を待つ。
