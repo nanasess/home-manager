@@ -420,6 +420,39 @@
       '';
     };
 
+    # Windows のエクスプローラーを開く。Claude Code からは `! ex` で使う
+    # (`!` は bash で動き zsh の alias が効かないので、スクリプトにしている)。
+    #   ex          カレントディレクトリを開く
+    #   ex <dir>    そのディレクトリを開く
+    #   ex <file>   親ディレクトリを開いてファイルを選択する (D&D 用)
+    # ファイルを既定のアプリで開くのは wsl-open の役目。
+    # vim も ex (vim -e) を持つので、home.packages に入れるとプロファイル内で衝突する。
+    # ~/.local/bin は PATH 上で先に来るため、WSL ではこちらが優先される。
+    home.file.".local/bin/ex" = {
+      executable = true;
+      text = ''
+        #!/usr/bin/env bash
+        set -euo pipefail
+
+        powershell=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+
+        [ $# -gt 0 ] || set -- .
+        for path in "$@"; do
+          if [ ! -e "$path" ]; then
+            echo "ex: 見つかりません: $path" >&2
+            exit 1
+          fi
+          arg="\"$(wslpath -w "$(realpath -- "$path")")\""
+          [ -d "$path" ] || arg="/select,$arg"
+          # explorer.exe を直接呼ぶと、WSL の引数の引用符の付け方と合わず、空白やカンマを
+          # 含むパスで無関係のフォルダが開く。PowerShell から起動し、パスは環境変数で渡す
+          # (スクリプトに埋め込まないので、名前に ' や $ があっても壊れない)。
+          EX_ARG="$arg" WSLENV=EX_ARG "$powershell" -NoProfile -Command \
+            'Start-Process explorer.exe -ArgumentList $env:EX_ARG'
+        done
+      '';
+    };
+
     # WSLg のクリップボードブリッジは Windows 側の画像を image/bmp としてのみ広告し、
     # CF_PNG を落とす。しかもその BMP は BITMAPINFOHEADER.biCompression == 3
     # (BI_BITFIELDS) で、Claude Code が同梱する sharp/libvips はこれをデコードできない。
