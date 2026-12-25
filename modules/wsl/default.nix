@@ -420,6 +420,22 @@
       '';
     };
 
+    # Windows のエクスプローラーを開く (ファイルは親フォルダで選択した状態にする)。
+    # Claude Code からは `! explorer-open` か `/explorer-open` で使う。
+    # 自分で改修するツールなので、flake input にせず clone へ直接リンクする
+    # (改修が switch なしで反映される。modules/git-worktree-manager.nix と同じ方式)。
+    # Skill は WSL でしか使えないので、modules/claude (全ホスト共通) ではなくここで配置する。
+    home.file.".local/bin/explorer-open".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/git-repos/explorer-open/explorer-open";
+    xdg.configFile."claude/skills/explorer-open".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/git-repos/explorer-open/skills/explorer-open";
+    home.activation.explorerOpenCheck = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ ! -d "$HOME/git-repos/explorer-open/.git" ]; then
+        warnEcho "~/git-repos/explorer-open がありません。explorer-open を使うには clone してください:"
+        warnEcho "  git clone https://github.com/nanasess/explorer-open.git ~/git-repos/explorer-open"
+      fi
+    '';
+
     # WSLg のクリップボードブリッジは Windows 側の画像を image/bmp としてのみ広告し、
     # CF_PNG を落とす。しかもその BMP は BITMAPINFOHEADER.biCompression == 3
     # (BI_BITFIELDS) で、Claude Code が同梱する sharp/libvips はこれをデコードできない。

@@ -36,6 +36,7 @@
         ./home.nix
         ./modules/onedrive.nix
         ./modules/yaskkserv2.nix
+        ./modules/git-worktree-manager.nix
         ./modules/bluetooth-audio
         ./modules/walker
         ./modules/xremap
@@ -94,6 +95,7 @@
                 ./modules/wsl
                 ./modules/onedrive.nix
                 ./modules/yaskkserv2.nix
+                ./modules/git-worktree-manager.nix
                 ./modules/emacs
                 ./modules/zsh
                 ./modules/ghostty
