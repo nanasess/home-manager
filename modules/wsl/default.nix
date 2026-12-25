@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ghostty, ... }:
+{ config, pkgs, lib, ghostty, explorer-open, ... }:
 
 # WSL ホストの home-manager 設定 (現在は wsl-nixos のみ。wsl-gentoo は Issue #183 で撤去)。
 # Windows 側へのファイル配置、WSLg 向けの shim、1Password CLI の振り分けなど、
@@ -420,39 +420,12 @@
       '';
     };
 
-    # Windows のエクスプローラーを開く。Claude Code からは `! explorer-open` か
-    # `/explorer-open` (下の Skill) で使う。`!` は bash で動き zsh の alias が効かないので、
-    # スクリプトにしている。
-    #   explorer-open          カレントディレクトリを開く
-    #   explorer-open <dir>    そのディレクトリを開く
-    #   explorer-open <file>   親ディレクトリを開いてファイルを選択する (D&D 用)
-    # ファイルを既定のアプリで開くのは wsl-open の役目。
+    # Windows のエクスプローラーを開く (ファイルは親フォルダで選択した状態にする)。
+    # Claude Code からは `! explorer-open` か `/explorer-open` で使う。本体と Skill は
+    # https://github.com/nanasess/explorer-open にあり、`nix flake update explorer-open` で上げる。
     # Skill は WSL でしか使えないので、modules/claude (全ホスト共通) ではなくここで配置する。
-    xdg.configFile."claude/skills/explorer-open".source = ../claude/skills/explorer-open;
-    home.file.".local/bin/explorer-open" = {
-      executable = true;
-      text = ''
-        #!/usr/bin/env bash
-        set -euo pipefail
-
-        powershell=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
-
-        [ $# -gt 0 ] || set -- .
-        for path in "$@"; do
-          if [ ! -e "$path" ]; then
-            echo "explorer-open: 見つかりません: $path" >&2
-            exit 1
-          fi
-          arg="\"$(wslpath -w "$(realpath -- "$path")")\""
-          [ -d "$path" ] || arg="/select,$arg"
-          # explorer.exe を直接呼ぶと、WSL の引数の引用符の付け方と合わず、空白やカンマを
-          # 含むパスで無関係のフォルダが開く。PowerShell から起動し、パスは環境変数で渡す
-          # (スクリプトに埋め込まないので、名前に ' や $ があっても壊れない)。
-          EX_ARG="$arg" WSLENV=EX_ARG "$powershell" -NoProfile -Command \
-            'Start-Process explorer.exe -ArgumentList $env:EX_ARG'
-        done
-      '';
-    };
+    home.file.".local/bin/explorer-open".source = "${explorer-open}/explorer-open";
+    xdg.configFile."claude/skills/explorer-open".source = "${explorer-open}/skills/explorer-open";
 
     # WSLg のクリップボードブリッジは Windows 側の画像を image/bmp としてのみ広告し、
     # CF_PNG を落とす。しかもその BMP は BITMAPINFOHEADER.biCompression == 3

@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "explorer-open": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798183648,
+        "narHash": "sha256-rq32JHhxTHGBpdUy2xMv6v3ds8vEQwUqXUlMddF5pno=",
+        "owner": "nanasess",
+        "repo": "explorer-open",
+        "rev": "a834883f86d5ba8701b967d6e5de162d234677f5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nanasess",
+        "repo": "explorer-open",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -95,6 +111,7 @@
     },
     "root": {
       "inputs": {
+        "explorer-open": "explorer-open",
         "home-manager": "home-manager",
         "nixos-hardware": "nixos-hardware",
         "nixos-wsl": "nixos-wsl",
