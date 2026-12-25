@@ -103,6 +103,7 @@ modules/
     keybindings.ahk    -- Windows 全体の Emacs 風キー割り当て (AutoHotkey v2。modules/wsl が Startup フォルダにコピー)
   onedrive.nix         -- OneDrive 設定（systemd ユーザーサービス。全ホスト共通）
   yaskkserv2.nix       -- SKK 辞書サーバ（systemd ユーザーサービス。全ホスト共通）
+  git-worktree-manager.nix -- worktree コマンドと Skill を ~/git-repos の clone へリンク（全ホスト共通）
 pkgs/
   yaskkserv2.nix       -- yaskkserv2 の自作 Nix derivation（buildRustPackage、nixpkgs 未収録のため）
   ibus-skk.nix         -- ibus-skk 1.4.4 の自作 Nix derivation（nixpkgs 未収録 + Debian は 1.4.3 で停滞）
@@ -156,6 +157,7 @@ home-manager モジュール内で Nix プロファイルのパスが要ると�
 | Playwright ブラウザ (k-2) | 公式配布バイナリ (`playwright install`) + `programs.nix-ld.libraries` (`hosts/k-2/configuration.nix`) | nixpkgs の `playwright-driver` (1.61) はプロジェクト側 (`@playwright/test` 1.63) とブラウザリビジョンが合わず、nixpkgs 側で追従すると更新のたびに hash 更新が要る。Chromium の実行時ライブラリだけ nix-ld に載せて公式バイナリを使う (`playwright install-deps` 相当)。nixpkgs に依存ライブラリのみのパッケージは無い (2026-09 時点) |
 | ホスト別 ssh 設定 | private リポジトリ `nanasess/ssh_conf.d` を `~/.ssh/conf.d` に clone、`programs.ssh.includes` で読む。未 clone は activation (`sshConfDCheck`) が警告。WSL ホストは Windows の ssh.exe 用に `%USERPROFILE%\.ssh\` へミラー (`modules/wsl` の `windowsSshConfig`) | 顧客名・接続先の一覧なので public のこのリポジトリには submodule / flake input でも入れない。1Password に登録できない古い鍵 (RSA の exponent 35 等) は Document に置き `ssh-legacy` (`modules/zsh`) で一時 agent に読み込む。WSL からは Windows の ssh.exe を使わない (理由は `docs/ssh-conf-d.md`) |
 | マルチリポ親ディレクトリの CLAUDE.md | private リポジトリ `skirnir-dev/claude-workspaces` を `~/git-repos/claude-workspaces` に clone し、同リポジトリの `link.sh` で `~/git-repos/<ws>/` に symlink。未 clone は activation (`claudeWorkspacesCheck`) が警告 | `~/git-repos/<ws>/` (git 管理外で子リポを束ねる親ディレクトリ) の CLAUDE.md は案件名を含むので、public のこのリポジトリには入れない。親ディレクトリ自体を `git init` すると git-worktree-manager が単一リポ扱いになるため、別リポジトリ + symlink にしている |
+| 自作の CLI + Skill (`worktree` / `explorer-open`) | `~/git-repos/` に clone し、コマンドと Skill を `mkOutOfStoreSymlink` で clone へリンク (`modules/git-worktree-manager.nix`、WSL 専用の `explorer-open` は `modules/wsl`)。未 clone は activation (`gitWorktreeManagerCheck` / `explorerOpenCheck`) が警告 | 自分で改修するので、flake input だと直すたびに lock の更新と switch が要る。`<cmd> install --skills` はコピーなので clone とずれる。clone の作業ツリーがそのまま動くので、ブランチの切り替えに注意 |
 | k-2 のリモートビルダー | wsl-nixos の `nix.sshServe` (ssh-ng、nix-ssh) + k-2 の `nix.buildMachines`、接続先は mDNS (`services.avahi.nssmdns4`)、鍵は `/root/secrets/` (正本は 1Password) | cache.soopy.moe に linux-t2 が無いとき k-2 (4 コア) で数時間かかる自前ビルドを 32 スレッドの wsl-nixos に回す。Windows の IP は DHCP で変わるのでコンピューター名で引き、ホスト鍵は `HostKeyAlias` で固定。WSL が止まっていればローカルビルドに戻る (`docs/remote-builder.md`、issue #252) |
 | バックアップ (k-2) | restic (`services.restic.backups.nas`) → Synology DS720+ の SFTP、秘密情報は `/root/secrets/` (正本は 1Password) | flake で再現できない状態 (`~`、VPN 定義、BT ペアリング) だけを毎時送る。NAS 側は DSM 組み込み SFTP のみで追加ソフト不要、Btrfs の変更不可スナップショットで履歴を保護。ディスクイメージは取らず、復旧は再インストール + `restic-nas restore` (`docs/restic-nas.md`) |
 

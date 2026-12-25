@@ -24,15 +24,9 @@
       url = "github:nix-community/NixOS-WSL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # WSL から Windows のエクスプローラーを開くコマンドと Claude Code の Skill (modules/wsl)。
-    # ビルドの要らない Bash スクリプトなので、flake にせずソースだけ取り込む。
-    explorer-open = {
-      url = "github:nanasess/explorer-open";
-      flake = false;
-    };
   };
 
-  outputs = { self, nixpkgs, home-manager, nixos-hardware, nixos-wsl, explorer-open, ... }:
+  outputs = { self, nixpkgs, home-manager, nixos-hardware, nixos-wsl, ... }:
     let
       supportedSystems = [ "x86_64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
@@ -42,6 +36,7 @@
         ./home.nix
         ./modules/onedrive.nix
         ./modules/yaskkserv2.nix
+        ./modules/git-worktree-manager.nix
         ./modules/bluetooth-audio
         ./modules/walker
         ./modules/xremap
@@ -94,13 +89,13 @@
               # 各設定の理由は k-2 と同じ。
               home-manager.useUserPackages = true;
               home-manager.backupFileExtension = "hm-backup";
-              home-manager.extraSpecialArgs = { inherit explorer-open; };
               home-manager.users.nanasess.imports = [
                 ./home.nix
                 ./hosts/wsl-nixos/home.nix
                 ./modules/wsl
                 ./modules/onedrive.nix
                 ./modules/yaskkserv2.nix
+                ./modules/git-worktree-manager.nix
                 ./modules/emacs
                 ./modules/zsh
                 ./modules/ghostty

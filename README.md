@@ -175,6 +175,16 @@ git clone git@github.com:nanasess/ssh_conf.d.git ~/.ssh/conf.d
 
 接続トラブルの切り分けと棚卸しの手順は [docs/ssh-conf-d.md](docs/ssh-conf-d.md)。
 
+### 自作 CLI (worktree / explorer-open) のセットアップ
+
+コマンドと Claude Code の Skill は、`~/git-repos` の clone への symlink として配置される。
+ホストごとに 1 回 clone する (未 clone だと activation が警告を出す)。以後の改修は switch なしで反映される:
+
+```bash
+git clone --recurse-submodules https://github.com/nanasess/git-worktree-manager.git ~/git-repos/git-worktree-manager
+git clone https://github.com/nanasess/explorer-open.git ~/git-repos/explorer-open   # WSL ホストのみ
+```
+
 ## ディレクトリ構成
 
 ```text
