@@ -27,8 +27,11 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: modules/emacs/elpaca/
-          key: elpaca-${{ hashFiles('modules/emacs/init.el') }}
-          restore-keys: elpaca-
+          # elpaca.lock を含め、restore-keys は使わない。elpaca は導入済みのパッケージを lock の
+          # :ref に合わせて動かさないので、古いキャッシュを復元すると lock を上げた PR でも旧版の
+          # まま通る (Mew 7.1rc1 の #281 と 7.1 の #287 は 12/07 のキャッシュで通っていた)。
+          # init.el か elpaca.lock が変わったときは全パッケージを入れ直す
+          key: elpaca-${{ hashFiles('modules/emacs/init.el', 'modules/emacs/elpaca.lock') }}
       - name: Emacs batch load test
         run: emacs --init-directory modules/emacs -l modules/emacs/early-init.el -l modules/emacs/init.el --batch
 
@@ -42,6 +45,7 @@ jobs:
   #
   # NixOS ホストは toplevel を丸ごとビルドすると linux-t2 カーネルと Apple 復旧イメージ
   # (KVM が要る) を抱えるので、評価と home-manager 側のビルドまでに留める。
+  # environment.systemPackages のビルドは system-path ジョブで見る。
   build:
     needs: check
     runs-on: ubuntu-latest
@@ -184,6 +188,40 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           du -sh /nix/store
           df -h / /nix
+
+  # environment.systemPackages 一式 (system.path) をホストごとにビルドする。toplevel の評価だけ
+  # ではビルドの失敗が分からず、python3 の doc 出力が壊れた nixpkgs がマージ後の switch で落ちた
+  # (#287 → #288)。カーネル / ファームウェア / systemd ユニットは含まない。
+  #
+  # build ジョブに混ぜないのは、k-2 の system.path に再配布できない unfree のバイナリ
+  # (1Password / Chrome / Slack / Spotify / ChatGPT) が入っているため。公開の Cachix に push したり
+  # /nix のキャッシュ (10GB 枠) に載せたりしないよう、このジョブではどちらも使わない。
+  # ほとんどは cache.nixos.org から取れ、unfree のものだけ配布元から取って組み立てる
+  system-path:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [k-2, wsl-nixos]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+
+      - name: Build system.path
+        env:
+          HOST: ${{ matrix.host }}
+        run: |
+          nix build --no-link --print-out-paths --print-build-logs \
+            ".#nixosConfigurations.$HOST.config.system.path"
+
+      - name: Disk usage
+        if: ${{ !cancelled() }}
+        run: df -h / /nix
 
   # ホスト別の結果と Nix キャッシュのレポートを run の Summary に出し、PR では 1 件の
   # コメントとして上書き更新する。キャッシュの保存・GC・purge の結果は build ジョブの
