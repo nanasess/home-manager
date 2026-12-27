@@ -141,12 +141,22 @@ usbmuxd が動いていない) と `systemctl is-active usbmuxd`。
 `networking.networkmanager.plugins = [ pkgs.networkmanager-l2tp ]` だけでは接続直後に
 切断される。nm-l2tp は接続のたびに自前の strongSwan (charon) と xl2tpd を起動するが、
 そのための土台を NixOS 側は用意していない (`services.strongswan` は使わない)。
-`configuration.nix` で次の 2 つを補う。
+`configuration.nix` で次の 3 つを補う。
 
 | 症状 (`journalctl -u NetworkManager`) | 原因 | 対処 |
 |---|---|---|
 | `failed to connect: 'Could not write /etc/ipsec.d/ipsec.nm-l2tp.secrets'` | nixpkgs の NM モジュールは `/etc/ipsec.secrets` に `include ipsec.d/ipsec.nm-l2tp.secrets` を書く (nixpkgs#64965) が、`/etc/ipsec.d` 自体は誰も作らない | `systemd.tmpfiles.rules = [ "d /etc/ipsec.d 0755 root root -" ]` |
 | `charon has quit: integrity test of libstrongswan failed` (exit 64) → `Could not establish IPsec connection.` | strongSwan 6.0 は `/etc/strongswan.conf` が無いと `library_init()` を中断する (`no files found matching '/etc/strongswan.conf'`)。starter は exit 64 を一律「integrity test failed」と表示するので紛らわしい (nixpkgs 版は `--enable-integrity-test` なし) | `environment.etc."strongswan.conf".text = ""` (既定値のままの空ファイル) |
+| `charon: IKE version 1 not supported` → `Could not establish IPsec connection.` | strongSwan 6.1.0 から IKEv1 が既定で無効になった (`--enable-ikev1` が要る)。nixpkgs は有効にしていない。k-2 では 2026-11-26 の世代から該当 | nm-l2tp に渡す strongSwan だけ `--enable-ikev1` を付けてビルドする |
+
+上流は IKEv1 のサポートを将来のリリースで削除すると予告している
+([6.1.0 のリリースノート](https://github.com/strongswan/strongswan/releases/tag/6.1.0))。
+削除された版が nixpkgs に入ると上の対処は効かなくなる (`configure` が未知のオプションを警告するだけで、
+ビルドは通る可能性がある)。VPN サーバー側の方式を変えられない場合は、nm-l2tp 用の strongSwan だけを
+IKEv1 が残っている最後の版に固定する。固定した版にはセキュリティ修正が入らないので、IKEv1 の脆弱性情報を
+確認しながら使う。libreswan (nm-l2tp は両対応) も今後の版で IKEv1 を既定のビルドから外すので、
+乗り換え先としては長く持たない
+([nm-l2tp#249](https://github.com/nm-l2tp/NetworkManager-l2tp/issues/249)、2026-12-28 調査)。
 
 切り分けは charon を直接叩くのが早い (非 root でも `library_init()` までは進む):
 
