@@ -154,3 +154,20 @@ unit の `After=network-online.target` は起動時に到達済みで、復帰�
 (届かなければそのまま進んで restic が通常どおり失敗し、次回に持ち越す。外出先の挙動は変わらない)。
 `Type=oneshot` の `TimeoutStartSec` は無限なので、3 分待っても systemd に打ち切られない
 (初回の全量 2 分 24 秒が通っていることでも確認できる)。
+
+## 落とし穴: `~/.gvfs` でサービスが失敗する
+
+起動時の `home-manager-nanasess.service` が dconf 設定を反映するとき、一時的な D-Bus セッションで
+`gvfsd-fuse` が起動し、`~/.gvfs` にマウントしたまま残ることがある (ログイン後の gvfs は
+`/run/user/1000/gvfs` を使う)。FUSE のマウントは既定で所有者以外 (root を含む) から見えないので、
+root で動く restic が `lstat` に失敗し、終了コード 3 で終わる:
+
+```
+restic: error: lstat /home/nanasess/.gvfs: permission denied
+restic: Warning: at least one source file could not be read
+systemd: restic-backups-nas.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
+```
+
+スナップショットは保存されるが、後続の `unlock` と `forget --prune` が実行されない。中身は仮想
+ファイルシステムでバックアップは不要なので、`exclude` に `/home/nanasess/.gvfs` を入れてある
+(2026-12-27、k-2 実機)。

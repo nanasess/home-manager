@@ -348,6 +348,10 @@ in
       "/home/nanasess/.config/google-chrome/*/Cache"
       "/home/nanasess/.config/google-chrome/*/Code Cache"
       "/home/nanasess/.config/google-chrome/*/Service Worker/CacheStorage"
+      # gvfsd-fuse のマウント。起動時の home-manager の activation (dconf) がログイン前に
+      # 作って残すことがあり、root でも lstat できず restic が終了コード 3 で失敗する
+      # (docs/restic-nas.md)
+      "/home/nanasess/.gvfs"
       # elpaca のビルド成果物 (elpaca.lock から再現できる)
       "/home/nanasess/.emacs.d/elpaca"
       "/home/nanasess/.emacs.d/eln-cache"
