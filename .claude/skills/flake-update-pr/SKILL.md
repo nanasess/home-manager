@@ -31,12 +31,16 @@ CI 任せにせず、ローカルで実行できるものは実行する。
 
 ```bash
 nix flake check
-# wsl-nixos (NixOS-WSL): カーネルを持たないので toplevel もビルドできる
-nix eval --raw '.#nixosConfigurations.wsl-nixos.config.system.build.toplevel.drvPath'
+# wsl-nixos (NixOS-WSL): カーネルを持たないので toplevel をビルドする。評価だけでは
+# environment.systemPackages 側のビルド失敗を検出できず、CI も評価しかしない
+# (PR #287 では python3 の doc 出力が壊れていて、マージ後の switch で落ちた)
+nix build '.#nixosConfigurations.wsl-nixos.config.system.build.toplevel' --no-link --print-out-paths
 nix build '.#nixosConfigurations.wsl-nixos.config.home-manager.users.nanasess.home.activationPackage' --no-link --print-out-paths
 # k-2 (NixOS): 評価 + home-manager 部分。toplevel の丸ごとビルドは k-2 実機で行う
 # (linux-t2 カーネルは cache.soopy.moe から取る。README「NixOS (k-2) の更新」のキャッシュ確認を先に)
 nix eval --raw '.#nixosConfigurations.k-2.config.system.build.toplevel.drvPath'
+# k-2 のシステムパッケージ一式 (カーネル / ファームウェアを含まないので wsl-nixos でもビルドできる)
+nix build '.#nixosConfigurations.k-2.config.system.path' --no-link --print-out-paths
 nix build '.#nixosConfigurations.k-2.config.home-manager.users.nanasess.home.activationPackage' --no-link
 # k-2 の T2 パッチが新しい linux_6_18 に当たるか (パッチ適用 + make config のみで数分、KVM 不要)
 nix build '.#nixosConfigurations.k-2.config.boot.kernelPackages.kernel.configfile' --no-link
