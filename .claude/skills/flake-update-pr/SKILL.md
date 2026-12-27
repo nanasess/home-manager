@@ -32,8 +32,8 @@ CI 任せにせず、ローカルで実行できるものは実行する。
 ```bash
 nix flake check
 # wsl-nixos (NixOS-WSL): カーネルを持たないので toplevel をビルドする。評価だけでは
-# environment.systemPackages 側のビルド失敗を検出できず、CI も評価しかしない
-# (PR #287 では python3 の doc 出力が壊れていて、マージ後の switch で落ちた)
+# environment.systemPackages 側のビルド失敗を検出できない (PR #287 では python3 の doc 出力が
+# 壊れていて、マージ後の switch で落ちた)。CI は system.path までで、toplevel は評価しかしない
 nix build '.#nixosConfigurations.wsl-nixos.config.system.build.toplevel' --no-link --print-out-paths
 nix build '.#nixosConfigurations.wsl-nixos.config.home-manager.users.nanasess.home.activationPackage' --no-link --print-out-paths
 # k-2 (NixOS): 評価 + home-manager 部分。toplevel の丸ごとビルドは k-2 実機で行う

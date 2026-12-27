@@ -551,8 +551,9 @@ nix log '.#nixosConfigurations.wsl-nixos.config.home-manager.users.nanasess.home
 GitHub Actions (`.github/workflows/check.yml`) が push / PR 時に以下を実行:
 
 - **check** -- `nix flake check`
-- **emacs** -- `emacs --batch` による init.el の読み込みテスト（elpaca キャッシュ付き）
+- **emacs** -- `emacs --batch` による init.el の読み込みテスト（elpaca キャッシュ付き。init.el か elpaca.lock が変わると全パッケージを入れ直す）
 - **build** -- `nixosConfigurations` (k-2 / wsl-nixos) の toplevel 評価 + home-manager 部分の `activationPackage` ビルド（1 ジョブ。k-2 のカーネルとファームウェアは CI で作らない）
+- **system-path** -- 両ホストの `config.system.path` (`environment.systemPackages` 一式) のビルド。unfree のバイナリを含むので、Cachix への push も Actions Cache への保存もしない
 
 build ジョブは 2 つのキャッシュを使う:
 
