@@ -19,6 +19,8 @@ jobs:
 
   emacs:
     runs-on: ubuntu-24.04
+    # 全パッケージの新規導入で 6 分程度。ハングしたときに既定の 6 時間まで待たない
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: purcell/setup-emacs@bdc64dc730ae1fcba200bfd52cb1b4cf6159cbe5 # v8.0

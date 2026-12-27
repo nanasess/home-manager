@@ -1,6 +1,9 @@
 ;;; early-init.el --- Early Emacs initialization. -*- lexical-binding: t; -*-
 
-(setq gc-cons-threshold most-positive-fixnum
+;; 起動を速くするため GC を止める (起動後は gcmh が閾値を戻す)。batch では止めない:
+;; CI の全パッケージの新規導入は数分かかり、elpaca の待機ループが出すゴミが回収されず
+;; 十数 GB まで膨らむ (閾値 64MiB なら 200MiB 弱で一定)。
+(setq gc-cons-threshold (if noninteractive (* 64 1024 1024) most-positive-fixnum)
       gc-cons-percentage 0.6)
 (setq read-process-output-max (* 1024 1024))
 

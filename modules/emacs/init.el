@@ -979,6 +979,13 @@ WSL の非 pgtk 構成に読み込まれても無害。"
          ("j" . magit-section-forward)
          ("k" . magit-section-backward)))
 
+;; magit と同じリポジトリを共有する依存。依存任せにせず magit の直後で宣言する。
+;; elpaca は共有リポジトリの clone 完了を 1 回だけ通知するので、nix-mode 等の依存として
+;; 後から登録され、それが magit の clone 完了後・checkout 完了前だと、通知を取りこぼして
+;; 永久に待つ (新規導入のときだけ、タイミング次第で起きる)。同じキューで最初から登録して
+;; おけば必ず clone 完了前に待ち始める。magit より前に置くと効かない
+(elpaca magit-section)
+
 (use-package smerge-mode
   :ensure nil
   :defer t
