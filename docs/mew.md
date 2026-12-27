@@ -67,6 +67,8 @@ init.el では `mew-oauth2-get-auth-code` を `:override` で置き換え、`&ac
 上流 #370 (`0c15867`) で、ブラウザの待機が `mew-rendezvous` から `mew-oauth2-wait-auth-code` に変わった
 (C-g と `mew-oauth2-auth-timeout` (既定 300 秒) で中断できる)。オーバーライドもこれに合わせてある。
 
+7.1 (`b13bb60`) では `mew-oauth2-get-auth-code` の本体に変更は無く、オーバーライドの修正は不要だった。
+
 ### トークン取得 / 更新は上流 (curl) に任せる
 
 上流 `mew-oauth2.el` はトークン取得 (認可コード → アクセス トークン) と更新 (リフレッシュ トークン →

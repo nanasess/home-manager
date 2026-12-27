@@ -101,12 +101,7 @@
     libnotify
     json-glib
     google-cloud-sdk
-    # TODO: NixOS/nixpkgs#593085 (mycli 2.32.0) が nixos-unstable に入ったら外す。
-    # mycli 2.20.0 の要求 pycryptodomex~=3.23.0 を nixpkgs の 3.24.1 が満たさず、
-    # pythonRuntimeDepsCheck で落ちる
-    (mycli.overridePythonAttrs (old: {
-      pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "pycryptodomex" ];
-    }))
+    mycli
   ];
 
   programs.git = {
