@@ -173,7 +173,18 @@ in
     # L2TP/IPsec (PSK + MS-CHAPv2) のリモートアクセス VPN 用。strongSwan / xl2tpd を
     # 同梱しており、NixOS モジュール側で /etc/ipsec.secrets の include
     # (NixOS/nixpkgs#64965) も処理される。Ubuntu の network-manager-l2tp(-gnome) 相当。
-    plugins = [ pkgs.networkmanager-l2tp ];
+    #
+    # strongSwan 6.1.0 から IKEv1 が既定で無効になり、nixpkgs も有効にしていないため、
+    # L2TP/IPsec (IKEv1) が "IKE version 1 not supported" で失敗する。nm-l2tp が使う
+    # strongSwan だけ有効にしてビルドする。上流は IKEv1 自体を削除する予定で、
+    # その後の候補は docs/nixos-t2.md に書いてある。
+    plugins = [
+      (pkgs.networkmanager-l2tp.override {
+        strongswan = pkgs.strongswan.overrideAttrs (old: {
+          configureFlags = old.configureFlags ++ [ "--enable-ikev1" ];
+        });
+      })
+    ];
     # T2 チップは apple-bce 経由の内部 USB (Apple T2 Controller / iBridge, cdc_ncm) で
     # 仮想イーサネット (enp230s0f1u1, MAC ac:de:48:00:11:22) を露出する。外部ポートでは
     # なく常時キャリア ON のため、放っておくと NetworkManager が起動直後から「有線接続」
