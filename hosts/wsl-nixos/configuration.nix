@@ -27,8 +27,16 @@
     # 「execvpe(test) failed」となり WSL integration を有効にできない。
     # NixOS-WSL の docker-desktop モジュールが入れるのは cat / whoami / groupadd /
     # usermod / install / mv だけで、上流 main (2026-10) にもまだ test は無い。
+    #
+    # mount.drvfs (`mount -t drvfs G: /mnt/g` のヘルパー) と wslinfo は、WSL の /init が
+    # ディストリの起動時に /bin と /sbin へ作るリンク。Nix で宣言しておかないと、activation が
+    # /bin を作り直したときに消え、WSL を再起動するまで戻らない (2026-12-27 の nixpkgs 更新で
+    # /bin が usr/bin へのリンクに変わったときに起きた)。/init が作るのはこの 2 つと wslpath
+    # だけで (microsoft/WSL の src/linux/init/config.cpp)、wslpath は NixOS-WSL が入れている。
     extraBin = [
       { src = "${pkgs.coreutils}/bin/test"; }
+      { src = "/init"; name = "mount.drvfs"; }
+      { src = "/init"; name = "wslinfo"; }
     ];
   };
 
