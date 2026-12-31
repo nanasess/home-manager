@@ -17,11 +17,10 @@
   boot.kernelModules = [ "kvm-intel" ];
   boot.extraModulePackages = [ ];
 
-  # ディスク構成 (issue #151):
-  #   p1  EFI   (LABEL=EFI)   macOS / Ubuntu と共用の ESP。GRUB 本体のみ置く
+  # ディスク構成 (issue #151。Ubuntu の撤去と root の拡張は issue #290):
+  #   p1  EFI   (LABEL=EFI)   macOS と共用の ESP。GRUB 本体のみ置く
   #   p2  macOS (APFS)        T2 ファームウェア更新用に維持
-  #   p3  Ubuntu (ext4)       安定するまで残す
-  #   p4  NixOS (LABEL=nixos) root。カーネル/initrd は root 側 /boot に置く
+  #   p3  NixOS (LABEL=nixos) root。カーネル/initrd は root 側 /boot に置く
   fileSystems."/" = {
     device = "/dev/disk/by-label/nixos";
     fsType = "ext4";

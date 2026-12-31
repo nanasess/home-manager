@@ -122,7 +122,7 @@ in
 
   # ESP (300MB) は macOS と共用で小さいため、systemd-boot のように世代ごとに
   # カーネル + initrd を ESP に積む方式は採らない。GRUB を ESP に置き、カーネルは
-  # root 側の /boot から読ませる (Ubuntu と同じ構成)。
+  # root 側の /boot から読ませる。
   #
   # GRUB はリムーバブルパス EFI/BOOT/BOOTX64.EFI に置く (efiInstallAsRemovable)。
   # Apple の Startup Manager (Option キー) は UEFI の Boot#### エントリを列挙せず、
@@ -136,7 +136,9 @@ in
   # 注意: install-grub.pl は efiInstallAsRemovable / canTouchEfiVariables を
   # /boot/grub/state の比較に含めないため、この 2 つだけ変えても switch は grub-install を
   # 再実行しない。切り替え時は nixos-rebuild switch --install-bootloader で強制する。
-  # Ubuntu の shim は EFI/ubuntu/ に残り、GRUB メニューの Ubuntu エントリから戻れる。
+  #
+  # macOS は Option キーから選ぶ。os-prober は macOS (APFS) を検出せず、Ubuntu を撤去した
+  # (issue #290) 後は探す対象が無いので useOSProber は使わない。
   boot.loader = {
     efi.efiSysMountPoint = "/boot/efi";
     grub = {
@@ -144,24 +146,9 @@ in
       efiSupport = true;
       efiInstallAsRemovable = true;
       device = "nodev";
-      # 併存する Ubuntu / macOS をメニューに出す (ロールバック経路)。
-      useOSProber = true;
       configurationLimit = 20;
     };
   };
-
-  # os-prober は dmraid (BIOS フェイク RAID) が PATH にあると `dmraid -sa -c` の出力を
-  # RAID セット名として扱う。RAID が無いと "no block devices found" が単語分割されて
-  # `lsblk: /dev/mapper/no*[0-9]: そのようなファイルやディレクトリはありません` が
-  # switch のたびに出る (検出結果には影響しない)。k-2 にフェイク RAID は無いので、
-  # 常に失敗する dmraid スタブに差し替えて探索自体をスキップさせる。
-  nixpkgs.overlays = [
-    (final: prev: {
-      os-prober = prev.os-prober.override {
-        dmraid = final.writeShellScriptBin "dmraid" "exit 1";
-      };
-    })
-  ];
 
   # ---------------------------------------------------------------------------
   # ネットワーク
@@ -278,7 +265,7 @@ in
     vim
     git
     # NVRAM の整理 (docs/nixos-t2.md)。efiInstallAsRemovable で NixOS は NVRAM を
-    # 管理しないため、Ubuntu の fallback で BootOrder が戻ったときに手で直す。
+    # 管理しないため、エントリや BootOrder が変わったときに手で直す。
     efibootmgr
     # Touch Bar が復帰後に死んだときの手動復旧 (usbreset。docs/nixos-t2.md「サスペンド」)
     usbutils
