@@ -400,7 +400,10 @@ efiSysMountPoint / extraGrubInstallArgs / grub のストアパス) があると�
 ### ロールバック
 
 - 設定の変更: GRUB のメニューで前の世代を選ぶか、`sudo nixos-rebuild switch --rollback`
-- ESP を壊した: live USB から root を `/mnt`、ESP を `/mnt/boot/efi` にマウントし、
+- ESP のファイルシステムが壊れてマウントできない: live USB で p1 がマウントされていないことを確認し、
+  手順 1 で取ったイメージを `dd if=<別媒体>/esp-p1.img of=/dev/nvme0n1p1 bs=4M conv=fsync` で書き戻す。
+  イメージの GRUB は古いことがあるので、続けて次の項目で入れ直す
+- ESP はマウントできるが GRUB が壊れた: live USB から root を `/mnt`、ESP を `/mnt/boot/efi` にマウントし、
   `nixos-enter --root /mnt -c 'NIXOS_INSTALL_BOOTLOADER=1 /nix/var/nix/profiles/system/bin/switch-to-configuration boot'`
   で GRUB を入れ直す
 - root を失った: 上の手順で再インストールし、restic から戻す。別の OS への退避経路は無い
