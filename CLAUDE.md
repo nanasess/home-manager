@@ -69,7 +69,6 @@ hosts/
     configuration.nix  -- システム設定（apple-t2、GRUB、GNOME、NetworkManager + l2tp、usbmuxd (iPhone テザリング)、1Password、ibus、nix-ld + Playwright 用ライブラリ、蓋閉じ suspend + Touch Bar 復帰フック、restic → NAS バックアップ）
     hardware-configuration.nix -- ディスク (LABEL 参照) / カーネルモジュール
     home.nix           -- ユーザー環境（GNOME / Ghostty / 開発ツール）
-    scripts/backup-before-install.sh -- インストール前の退避（ファームウェア / ESP イメージ / システム情報）
   wsl-nixos/           -- NixOS-WSL。wsl-gentoo から移行 (issue #183。導入手順は README)
     configuration.nix  -- システム設定（NixOS-WSL の wsl.*、Docker Desktop 統合、sudo はパスワード必須、DNS は WSL 生成の resolv.conf）
     home.nix           -- ユーザー環境（WSL 共通は modules/wsl、wsl.opLinux = /run/wrappers/bin/op、WSLg スタートメニュー用の 1Password / Chrome の .desktop）

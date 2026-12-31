@@ -195,7 +195,6 @@ hosts/
     configuration.nix  -- システム設定（apple-t2、GRUB、GNOME、NetworkManager、usbmuxd、1Password、ibus、nix.settings）
     hardware-configuration.nix -- ディスク (LABEL 参照) / カーネルモジュール
     home.nix           -- ユーザー環境
-    scripts/backup-before-install.sh -- インストール前の退避
   wsl-nixos/           -- NixOS-WSL。wsl-gentoo から移行 (issue #183)
     configuration.nix  -- システム設定（NixOS-WSL の wsl.*、Docker Desktop 統合、sudo、Chrome、plocate）
     home.nix           -- ユーザー環境（WSL 共通は modules/wsl、op は /run/wrappers/bin/op）

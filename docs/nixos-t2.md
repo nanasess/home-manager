@@ -170,10 +170,9 @@ $(nix build --no-link --print-out-paths '.#nixosConfigurations.k-2.pkgs.strongsw
 ## ディスク構成とブート
 
 ```
-p1  300M EFI   (LABEL=EFI)   macOS / Ubuntu / NixOS 共用。GRUB 本体のみ
-p2  macOS      (APFS)        T2 ファームウェア更新は macOS からしかできないので維持
-p3  Ubuntu     (ext4)        安定するまで残す (ロールバック先)
-p4  NixOS      (LABEL=nixos) root。/boot は root 内
+p1  300M   EFI    (LABEL=EFI)   macOS / NixOS 共用。GRUB 本体のみ
+p2  280G   macOS  (APFS)        T2 ファームウェア更新は macOS からしかできないので維持
+p3  651.5G NixOS  (LABEL=nixos) root。/boot は root 内
 ```
 
 - ESP が 300MB しかなく macOS と共用なので、systemd-boot (世代ごとにカーネル + initrd を
@@ -181,7 +180,8 @@ p4  NixOS      (LABEL=nixos) root。/boot は root 内
 - `hardware-configuration.nix` はラベル参照で書いてあり、インストール時に
   `LABEL=nixos` で root を作れば UUID の差し替えが要らない。
   `nixos-generate-config --show-hardware-config` の出力とは必ず突き合わせること。
-- `boot.loader.grub.useOSProber = true` で Ubuntu / macOS もメニューに出す。
+- macOS は Option キーから選ぶ。GRUB のメニューには出ない (os-prober は macOS を検出しない。
+  `useOSProber` は Ubuntu 用だったので、撤去と一緒に外した)。
 - GRUB は `boot.loader.grub.efiInstallAsRemovable = true` でリムーバブルパス
   `EFI/BOOT/BOOTX64.EFI` に置く。**Apple の Startup Manager (Option キー) は UEFI の
   `Boot####` エントリを列挙せず、ESP の `EFI/BOOT/BOOTX64.EFI` だけを「EFI Boot」として
@@ -194,75 +194,58 @@ p4  NixOS      (LABEL=nixos) root。/boot は root 内
     (fallback) が起動し、**BootOrder を Ubuntu 先頭に書き戻す**ため、以後 Option なしでも
     Ubuntu (GRUB は hidden / timeout 0 でメニューなし) が上がって NixOS に入れなくなった。
     詳細は issue #151 のコメント。
-  - Ubuntu の shim は `EFI/ubuntu/shimx64.efi` に残る。Ubuntu 側で
-    `grub2/force_efi_extra_removable` を true にすると apt 更新で `BOOTX64.EFI` が
-    Ubuntu shim に戻るので触らない (現状 false、`debconf-show grub-efi-amd64` で確認)。
-  - Ubuntu の fallback で BootOrder が戻ってしまった場合は、下記「NVRAM の整理」の
-    `efibootmgr -c` を再度行う。Ubuntu へは GRUB メニューから入れば fallback は走らない。
+  - Ubuntu は 2026-12 に撤去した (issue #290)。`EFI/ubuntu/` と NVRAM の Ubuntu エントリも削除済み。
+    `EFI/BOOT/` に残る `fbx64.efi` / `mmx64.efi` は Ubuntu の shim の付属物で、使われていない。
 
-## インストール手順 (ランブック)
+## 再インストール手順 (ランブック)
 
-インストーラ環境では Claude Code が使えないので、上から順に打てる形で書いてある。
-値はすべて 2026-09-14 時点の実機から採取したもの (`hosts/k-2/scripts/backup-before-install.sh`
-の `info/` と照合できる)。**パーティション番号や MiB 値は打つ前に `parted print` で必ず再確認する。**
+macOS (p2) を残し、p3 の NixOS を入れ直す手順。インストーラ環境では Claude Code が使えないので、
+上から順に打てる形で書いてある。**デバイス名とラベルは打つ前に `lsblk -f` で必ず確認する。**
+2026-09 に Ubuntu から移行したときの手順 (Ubuntu の縮小、p4 の作成、退避スクリプト) は
+[撤去前の版](https://github.com/nanasess/home-manager/blob/533db11/docs/nixos-t2.md) にある。
+手順 1〜5 は撤去後の構成に合わせて書き直したもので、再インストールを通しで試してはいない。
 
-### 0. 前提
+### 1. 退避 (NixOS が起動する場合)
 
-- Ubuntu が起動している = T2 の Secure Boot 緩和と外部起動許可は済んでいる
-- 必要な物: USB-C メモリ 1 本 (ISO 用、2GB 以上)。退避先は Ubuntu の `$HOME` + 別媒体
-- PR #152 が main にマージ済み (live 環境で `git clone` する)
-
-### 1. 退避 (Ubuntu 上)
+ホームと VPN / Bluetooth の設定は restic で NAS にある ([restic-nas.md](restic-nas.md))。直前の状態を
+送っておき、ESP とパーティションテーブルは別媒体に取る:
 
 ```bash
-cd ~/.config/home-manager
-# Ubuntu 側 (p3 は残すので live USB から読める) と、別媒体の 2 箇所へ
-sudo hosts/k-2/scripts/backup-before-install.sh ~/t2-backup --nm-connections
-sudo hosts/k-2/scripts/backup-before-install.sh /media/nanasess/<USB>/t2-backup --nm-connections
+sudo systemctl start restic-backups-nas.service
+sudo dd if=/dev/disk/by-label/EFI of=<別媒体>/esp-p1.img bs=4M conv=fsync
+sudo sfdisk -d /dev/nvme0n1 > <別媒体>/nvme0n1.sfdisk
 ```
 
-`--nm-connections` は WiFi / VPN の接続プロファイル (PSK・パスワード入り) を含むので、
-退避先は自分しか読めない場所に限る。Ubuntu 24.04 の NetworkManager は netplan
-バックエンドで、実体は `/etc/netplan/90-NM-*.yaml`、keyfile 形式は
-`/run/NetworkManager/system-connections/` に生成される (`/etc/NetworkManager/system-connections/`
-は空)。スクリプトは keyfile を `nm-connections/keyfile/` に、netplan の YAML を
-`nm-connections/netplan/` に取る。NixOS 側では keyfile を
-`/etc/NetworkManager/system-connections/` に 0600 でコピーすれば同じ接続が使える
-(L2TP も同じ NetworkManager-l2tp なので互換。`docker0` / `br-*` / `lo` は不要)。
+### 2. インストール USB の作成
 
-### 2. インストール USB の作成 (Ubuntu 上)
-
-ISO は `~/Downloads/nixos-t2-iso-minimal-v6.18.35.iso` に取得済み
-(t2linux/nixos-t2-iso v6.18.35、2026-06-23 リリース、1,424,670,720 bytes、
-sha256 `29ec02ed3a1e35efd72089b9df339c00cf9a93e8474646e700d60d2a49683194`。
-上流は checksum を配布していないので、この値は手元で取ったもの)。
+[t2linux/nixos-t2-iso](https://github.com/t2linux/nixos-t2-iso/releases) の minimal ISO を使う
+(純正 ISO では内蔵キーボードが動かない)。v6.18.35 (2026-06-23) で起動を確認済み。sha256 は GitHub の
+リリース情報 (`digest`) と照合する:
 
 ```bash
-lsblk -d -o NAME,SIZE,MODEL,TRAN          # USB メモリのデバイス名を確認 (sdX)
-sudo dd if=/home/nanasess/Downloads/nixos-t2-iso-minimal-v6.18.35.iso of=/dev/sdX bs=4M status=progress conv=fsync
+gh api repos/t2linux/nixos-t2-iso/releases/latest --jq '.assets[] | "\(.name) \(.digest)"'
+sha256sum <ISO>
+lsblk -o NAME,SIZE,MODEL,TRAN,LABEL      # USB 媒体のデバイス名を確認 (sdX)
+sudo dd if=<ISO の絶対パス> of=/dev/sdX bs=4M status=progress conv=fsync
 ```
 
-`of=` を間違えると内蔵 NVMe を壊すので、`TRAN` が `usb` の行であることを確認してから打つ。
+`of=` を間違えると内蔵 NVMe を壊す。外付け SSD も `TRAN` が `usb` になるので、`SIZE` と `MODEL` も見る。
 `if=` は絶対パスで書く: zsh は `=` の後ろの `~` を展開しない (`MAGIC_EQUAL_SUBST` が
 無効) ため、`if=~/...` は「そのようなファイルはない」で失敗する。
 
 ### 3. live USB で起動
 
-1. 再起動して Option (⌥) キーを押し続け、`EFI Boot` (USB) を選ぶ
-2. `nixos` ユーザーで自動ログインされる。以降は `sudo -i` で root
-3. Ubuntu パーティションを読み取り専用でマウントして退避物を取り出す:
-   ```bash
-   sudo -i
-   mkdir -p /ubuntu && mount -o ro /dev/disk/by-label/Ubuntu /ubuntu
-   ```
+1. 再起動して Option (⌥) キーを押し続け、`EFI Boot` (USB) を選ぶ (内蔵の NixOS も同じ名前なので
+   アイコンで見分ける)
+2. `nixos` ユーザーで自動ログインされる。以降は `sudo -i` で root。コンソールは日本語を表示できない
 
-### 4. live 環境で WiFi を使う
+### 4. live 環境でネットワークを使う
 
-ISO には Apple のファームウェアが入っていない。退避した `brcm/` を置いてドライバを再ロードする:
+ISO には Apple のファームウェアが入っていないので、そのままでは WiFi が使えない。iPhone の USB
+テザリングを使うか、ISO 同梱の `get-apple-firmware` で macOS パーティションから抽出する (Method 4)。
+`/lib/firmware/brcm` に置いた後の再読み込みと接続:
 
 ```bash
-mkdir -p /lib/firmware/brcm
-cp /ubuntu/home/nanasess/t2-backup/brcm/* /lib/firmware/brcm/
 modprobe -r brcmfmac_wcc brcmfmac; modprobe brcmfmac
 dmesg | grep brcmf_fw_alloc_request    # "using brcm/brcmfmac4364b3-pcie" が出ればよい
 
@@ -272,43 +255,16 @@ ping -c 3 cache.nixos.org
 ```
 
 (ISO のベース `installation-device.nix` は NetworkManager を有効にしている
-(nixpkgs 26.11 時点)。t2linux wiki の `wpa_cli` の記述は古い ISO 向け。
-代替: iPhone の USB テザリング、または ISO 同梱の `get-apple-firmware` で
-macOS パーティションから直接抽出する Method 4。)
+(nixpkgs 26.11 時点)。t2linux wiki の `wpa_cli` の記述は古い ISO 向け。)
 
-### 5. Ubuntu (p3) の縮小と NixOS 用パーティション (p4) の作成
+### 5. root の初期化
 
-現在のレイアウト (512B セクタ換算、`parted unit MiB` と一致):
-
-| # | 開始 | 終了 | サイズ | 内容 |
-|---|---|---|---|---|
-| p1 | 0.02 MiB | 300 MiB | 300 MiB | EFI (`LABEL=EFI`) |
-| p2 | 300 MiB | 287022 MiB | 280 GiB | macOS APFS |
-| p3 | 287023 MiB | 954204 MiB (末尾) | 651.5 GiB | Ubuntu ext4 (`LABEL=Ubuntu`、使用 180 GiB) |
-
-(ディスクは論理セクタ 4096B だが、上の値は `parted unit MiB` / `/sys/block/.../start`
-(512B 換算) から算出したもの。)
-
-Ubuntu を **300 GiB** (287023 → 594223 MiB) に縮め、残り約 351 GiB を NixOS にする。
+**p3 の中身がすべて消える。** p1 (EFI) と p2 (macOS) には触れない:
 
 ```bash
-umount /ubuntu                              # 3 でマウントしていれば外す
-e2fsck -f -n /dev/nvme0n1p3                 # まず読み取り専用で健全性確認
-e2fsck -f /dev/nvme0n1p3                    # 実修復 (resize2fs の前提)
-resize2fs /dev/nvme0n1p3 298G               # FS を目標より小さめに縮める (G = GiB)
-parted /dev/nvme0n1 unit MiB print          # p3 の開始が 287023MiB であることを確認
-parted /dev/nvme0n1 resizepart 3 594223MiB  # 確認には Yes
-parted -s /dev/nvme0n1 mkpart nixos ext4 594223MiB 100%
-parted /dev/nvme0n1 unit MiB print          # p3 = 287023〜594223MiB、p4 = 594223MiB〜末尾
-resize2fs /dev/nvme0n1p3                    # サイズ省略 = パーティションいっぱいまで再拡張
-e2fsck -f -n /dev/nvme0n1p3                 # 縮小後の Ubuntu が健全か再確認
-mkfs.ext4 -L nixos /dev/nvme0n1p4
+lsblk -o NAME,SIZE,FSTYPE,LABEL /dev/nvme0n1    # p3 = 651.5G / ext4 / nixos を確認
+mkfs.ext4 -L nixos /dev/nvme0n1p3
 ```
-
-順番を間違えない: **ファイルシステム (resize2fs) → パーティション (resizepart)** の順。
-逆にすると Ubuntu のデータが切り落とされる。FS を 298G と小さめにしてから
-パーティションを縮め、最後にサイズ省略の `resize2fs` で合わせるのは、parted の
-終端の丸め (1 セクタ) で FS がパーティションからはみ出す事故を避けるため。
 
 ### 6. マウントとハードウェア定義の照合
 
@@ -340,12 +296,10 @@ nixos-install --root /mnt \
 
 nixos-enter --root /mnt -c 'passwd nanasess'          # ユーザーのパスワード
 nixos-enter --root /mnt -c 'chown -R nanasess:users /home/nanasess'
-
-# NetworkManager の接続プロファイルを持ち込む (任意。秘密情報を含むので 0600)
-install -d -m 0700 /mnt/etc/NetworkManager/system-connections
-cp /ubuntu/home/nanasess/t2-backup/nm-connections/keyfile/netplan-NM-*.nmconnection /mnt/etc/NetworkManager/system-connections/
-chmod 0600 /mnt/etc/NetworkManager/system-connections/*
 ```
+
+WiFi / VPN の接続プロファイルとホームは、起動後に restic から戻す
+([restic-nas.md](restic-nas.md)「復旧」)。
 
 カーネルの取得元が `cache.soopy.moe` になっていることをログで確認する
 (`copying path '/nix/store/...-linux-t2-6.18.46' from 'https://cache.soopy.moe'`)。
@@ -353,9 +307,7 @@ chmod 0600 /mnt/etc/NetworkManager/system-connections/*
 
 `reboot` → Option キーで「EFI Boot」を選ぶか、そのまま起動すれば NixOS の GRUB が出る
 (`efiInstallAsRemovable` で `EFI/BOOT/BOOTX64.EFI` が NixOS GRUB になっているため。
-Ubuntu の shim が `BOOTX64.EFI` に残っている状態だと「EFI Boot」は Ubuntu に入る。
-「ディスク構成とブート」参照)。GRUB メニューに Ubuntu / macOS が出ていることも確認
-(`useOSProber`)。
+「ディスク構成とブート」参照)。
 
 `nixos-install` は NVRAM を触らないので、Option なしの既定起動も NixOS にしたければ
 起動後に「NVRAM の整理」の `efibootmgr -c` を行う。
@@ -428,46 +380,33 @@ pkill -x ibus-engine-skk              # skkserv 起動前に立ち上がった i
                                       # 落とすと次回 IME 切替時に ibus-daemon が再起動して接続し直す
 ```
 
-### NVRAM の整理 (初回インストール後に 1 回、NixOS 上)
+### NVRAM の整理
 
-初回インストールを `canTouchEfiVariables = true` で行った実機向け。`efiInstallAsRemovable`
-に切り替えたら **`nixos-rebuild switch --install-bootloader`** で `grub-install` を強制する。
-nixpkgs の `install-grub.pl` は `/boot/grub/state` との差分 (devices / efiTarget /
-efiSysMountPoint / extraGrubInstallArgs / grub のストアパス) があるときだけ `grub-install` を
-走らせ、`efiInstallAsRemovable` / `canTouchEfiVariables` は比較に含まれないため、素の
-`switch` では `BOOTX64.EFI` が Ubuntu shim のまま残る (2026-09-14 に実機で確認)。
-置換後も NVRAM の旧エントリと `EFI/NixOS-boot-efi/` は残る。NixOS は以後 NVRAM を管理しないので手で直す。
-`efibootmgr` は `configuration.nix` の `systemPackages` に入れてある (入る前の世代なら
-`nix shell nixpkgs#efibootmgr` で取ってから `sudo` に絶対パスで渡す)。
+`efiInstallAsRemovable` では NixOS は NVRAM を管理しない。エントリが消えたときや BootOrder が変わったときは
+手で直す (`efibootmgr` は `configuration.nix` の `systemPackages` に入れてある):
 
 ```bash
-sudo ls -la /boot/efi/EFI/BOOT/BOOTX64.EFI /boot/efi/EFI/ubuntu/shimx64.efi
-                                       # BOOTX64.EFI が switch 時刻 / shim と別サイズ = NixOS GRUB に置換済み。
-                                       # 966,664 bytes (2026-03-05) のままなら shim なので先に進まない
-sudo efibootmgr -v                     # Boot0000 Ubuntu / Boot0001 NixOS-boot-efi / Boot0080 macOS を確認
+efibootmgr                             # 正常時は BootOrder: 0002,0080 (NixOS, macOS)
                                        # (0082 / FFFF は Apple が作る macOS の重複エントリ。触らない)
-sudo efibootmgr -c -d /dev/nvme0n1 -p 1 -L NixOS -l '\EFI\BOOT\BOOTX64.EFI'   # 新エントリ (0002)。BootOrder 先頭に入り、Option なし起動も NixOS へ
-sudo efibootmgr -v                     # BootOrder: 0002,0001,0000,0080
-sudo efibootmgr -B -b 0001             # 旧 NixOS-boot-efi エントリを削除 (新エントリを先に作り、常に NixOS への経路を残す)
-sudo rm -r /boot/efi/EFI/NixOS-boot-efi   # 古い grubx64.efi が /boot/grub のモジュールと乖離するのを防ぐ
-sudo efibootmgr -v                     # BootOrder: 0002,0000,0080
+sudo efibootmgr -c -d /dev/nvme0n1 -p 1 -L NixOS -l '\EFI\BOOT\BOOTX64.EFI'   # NixOS のエントリを作る (先頭に入る)
+sudo efibootmgr -o <NixOS>,0080        # 順序だけ直す場合
 ```
 
-Ubuntu の fallback (`fbx64.efi`) が走って BootOrder が Ubuntu 先頭に戻ったときも同じ
-`efibootmgr -c` で直す。**設定変更なしの即時復旧** は `sudo efibootmgr -o <NixOS>,0000,0080`
-→ Option を押さずに `reboot`。それでも Ubuntu が上がるなら Ubuntu GRUB 起動の瞬間に Esc →
-`c` → `set root=(hd0,gpt1)` / `chainloader /EFI/BOOT/BOOTX64.EFI` / `boot`
-(旧構成なら `/EFI/NixOS-boot-efi/grubx64.efi`)。
+`efiInstallAsRemovable` / `canTouchEfiVariables` を変えたときは **`nixos-rebuild switch --install-bootloader`** で
+`grub-install` を強制する。nixpkgs の `install-grub.pl` は `/boot/grub/state` との差分 (devices / efiTarget /
+efiSysMountPoint / extraGrubInstallArgs / grub のストアパス) があるときだけ `grub-install` を走らせ、この 2 つは
+比較に含まれないため、素の `switch` では `BOOTX64.EFI` が古いまま残る (2026-09-14 に実機で確認)。
 
 ### ロールバック
 
-- Ubuntu に戻る: GRUB メニューの Ubuntu エントリ (Ubuntu の shim は
-  `\EFI\ubuntu\shimx64.efi` のまま残る)。Option キーの「EFI Boot」は NixOS GRUB
-  (`BOOTX64.EFI`) であって Ubuntu ではない
-- ESP を壊した: live USB から
-  `dd if=/ubuntu/home/nanasess/t2-backup/esp-p1.img of=/dev/nvme0n1p1 bs=4M conv=fsync`
-- p3 の縮小に失敗した: 別媒体の退避物から復旧するしかない (Ubuntu の再インストール)。
-  縮小前の `e2fsck -f -n` を省かないこと
+- 設定の変更: GRUB のメニューで前の世代を選ぶか、`sudo nixos-rebuild switch --rollback`
+- ESP のファイルシステムが壊れてマウントできない: live USB で p1 がマウントされていないことを確認し、
+  手順 1 で取ったイメージを `dd if=<別媒体>/esp-p1.img of=/dev/nvme0n1p1 bs=4M conv=fsync` で書き戻す。
+  イメージの GRUB は古いことがあるので、続けて次の項目で入れ直す
+- ESP はマウントできるが GRUB が壊れた: live USB から root を `/mnt`、ESP を `/mnt/boot/efi` にマウントし、
+  `nixos-enter --root /mnt -c 'NIXOS_INSTALL_BOOTLOADER=1 /nix/var/nix/profiles/system/bin/switch-to-configuration boot'`
+  で GRUB を入れ直す
+- root を失った: 上の手順で再インストールし、restic から戻す。別の OS への退避経路は無い
 
 ## Ubuntu 版との差分 (home-manager 側)
 
@@ -528,3 +467,11 @@ home-manager は NixOS モジュールとして読み込み `useUserPackages = t
   復帰フックに宣言化 (「サスペンド」参照)。適用後の蓋閉じ → 開けで、復帰 12 秒後に
   フックが `usbreset` → config 2 を打ち、1 秒後に `appletbdrm` + tiny-dfr が上がることを確認済み
   (復帰から Touch Bar 復活まで約 13 秒。うち 10 秒は udev ルールの timeout 待ち)。
+- 2026-12-27〜31 **Ubuntu を撤去し、root を p4 から p3 に移して 651.5 GiB に拡張** (issue #290)。
+  p4 (351.5 GiB) を 300 GiB 前方へそのまま動かすと移動元と重なり、中断すると壊れるので、次の順で行った。
+  1. live USB で p3 (Ubuntu) を ext4 で作り直し、`rsync -aHAXx --numeric-ids` で p4 をコピー、
+     `rsync -aHAXxnic --delete` (チェックサム) で差分が無いことを確認
+  2. p4 を `nixos-old`、p3 を `nixos` に改名し、`nixos-enter` で GRUB を入れ直す。
+     **同じラベルを 2 つ残して起動すると、どちらが root になるか決まらない** (試験用の VM で実際に起きた)
+  3. p3 で数日使った後、起動したまま p4 を削除し、`sfdisk -N 3 --no-reread --force` →
+     `partx -u --nr 3` → `resize2fs` で拡張
